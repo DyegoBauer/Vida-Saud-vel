@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Dinâmica do Corpo: Alimentação e Exercício</title>
+<meta name="claude:search" content="Guia interativo com fichas de nutrientes e alimentos (sódio, açúcares, fibras, gordura trans, proteína), busca e filtros por categoria, abas sobre rótulos e ingredientes, grupos alimentares com 200 alimentos clicáveis que mostram com o que associar, e bebidas. Tem modo claro e escuro.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>tailwind.config = { darkMode: 'class' };</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+</style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100">
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+
+/* ============================================================
+   DADOS — para adicionar itens, cole novos objetos nos arrays.
+   nivel: "Essencial" | "Moderar" | "Evitar ao máximo"
+   ============================================================ */
+const FICHAS = [
+  {
+    id: "sodio",
+    nome: "Sódio",
+    categoria: "Eletrólitos e Minerais",
+    nivel: "Essencial",
+    nivelNota: "com moderação",
+    papel: "Principal eletrólito do líquido extracelular. Regula o volume de sangue, a pressão arterial, o equilíbrio hídrico, a transmissão de impulsos nervosos e a contração muscular.",
+    porque: "A ingestão insuficiente (ou perda excessiva no suor sem reposição) pode causar queda de pressão, tontura, fadiga, dor de cabeça, cãibras e, em casos graves, hiponatremia (diluição perigosa do sódio no sangue).",
+    riscos: "O consumo cronicamente elevado favorece retenção de líquidos e aumento da pressão arterial (hipertensão), elevando a sobrecarga cardiovascular e renal ao longo do tempo — especialmente quando associado à baixa ingestão de potássio.",
+    rotulos: "A maior parte do excesso vem de ultraprocessados, embutidos, temperos prontos, molhos, sopas instantâneas e pães industrializados (muito mais que do sal adicionado ao final do preparo). Nomes disfarçados: glutamato monossódico, bicarbonato de sódio, citrato de sódio, benzoato de sódio, fosfato de sódio, nitrato/nitrito de sódio.",
+    contexto: "Pessoas sedentárias ou hipertensas precisam de controle mais rigoroso. Já quem treina intensamente, transpira bastante ou tem dieta baseada em alimentos in natura (naturalmente pobre em sódio) pode precisar de reposição um pouco maior para manter performance e hidratação."
+  },
+  {
+    id: "acucares",
+    nome: "Açúcares Adicionados",
+    categoria: "Alvos de Moderação",
+    nivel: "Moderar",
+    papel: "Carboidratos simples (como sacarose, glicose e frutose) adicionados durante o processamento ou preparo — diferentes do açúcar naturalmente presente na fruta inteira, que vem acompanhado de fibras e água. Fornecem energia rápida.",
+    porque: "Não há necessidade biológica de açúcares adicionados; o corpo obtém glicose suficiente de carboidratos complexos (frutas, raízes, grãos integrais). A ausência não causa deficiência.",
+    riscos: "Promovem picos rápidos de glicemia e insulina, seguidos muitas vezes por queda energética e retorno precoce da fome. Em excesso e fora de contexto calórico, aumentam o risco de resistência à insulina, ganho de gordura corporal, acúmulo de gordura no fígado (esteatose), triglicerídeos altos e cáries dentárias.",
+    rotulos: "Refrigerantes, sucos de caixinha, iogurtes adoçados, barrinhas de cereal, molhos de tomate prontos, ketchup e pães de forma. Nomes disfarçados: xarope de glicose/frutose, maltodextrina, dextrose, açúcar invertido, melado, néctar de agave, sacarose, maltose, caldo de cana evaporado.",
+    contexto: "No sedentarismo, o excedente vira reserva com facilidade. Em contextos específicos de treino intenso ou longa duração (pré/intra/pós-treino imediato), carboidratos rápidos podem ser usados estrategicamente para reposição de glicogênio muscular sem o mesmo impacto negativo."
+  },
+  {
+    id: "fibras",
+    nome: "Fibras (Solúveis e Insolúveis)",
+    categoria: "Macronutrientes",
+    nivel: "Essencial",
+    papel: "Carboidratos de origem vegetal que o corpo não digere totalmente. As solúveis formam um gel no intestino e desaceleram a digestão; as insolúveis aumentam o volume do bolo fecal e aceleram o trânsito intestinal.",
+    porque: "Promovem saciedade prolongada, suavizam picos de glicose no sangue, ajudam a reduzir o colesterol LDL, alimentam bactérias benéficas do intestino (microbiota) e garantem bom funcionamento intestinal. A falta favorece constipação, fome precoce e pior controle glicêmico.",
+    riscos: "Aumentar fibras de forma brusca (ou sem beber água suficiente) pode causar gases, estufamento, desconforto abdominal e, em casos extremos, piora da constipação. Quantidades excessivas junto às refeições também podem reduzir levemente a absorção de certos minerais (como ferro e zinco).",
+    rotulos: "Encontradas naturalmente em aveia, chia, linhaça, feijões, lentilha, frutas com casca, legumes e grãos integrais. Nos rótulos, busque produtos com boa densidade de fibra por porção (e atenção: termos como \"fit\" ou \"7 grãos\" não garantem alto teor se a farinha branca for o primeiro ingrediente).",
+    contexto: "Essenciais para todos na rotina diária. A única ressalva prática é evitar refeições muito ricas em fibras imediatamente antes de treinos intensos, pois o esvaziamento gástrico lento pode causar desconforto gastrointestinal durante o esforço."
+  },
+  {
+    id: "trans",
+    nome: "Gordura Trans Industrial",
+    categoria: "Evitar ao Máximo",
+    nivel: "Evitar ao máximo",
+    papel: "Gordura artificial produzida por hidrogenação parcial de óleos vegetais líquidos para deixá-los sólidos, mais estáveis e com maior validade na prateleira.",
+    porque: "Não cumpre nenhuma função benéfica necessária no organismo humano. Não existe nível seguro recomendado de consumo industrial; eliminá-la não causa nenhuma deficiência.",
+    riscos: "Eleva o colesterol LDL (\"ruim\") e ao mesmo tempo reduz o colesterol HDL (\"bom\"), aumenta inflamação sistêmica, prejudica a função dos vasos sanguíneos (endotélio) e eleva diretamente o risco de doenças cardiovasculares.",
+    rotulos: "Margarinas antigas, frituras comerciais, biscoitos recheados, bolos prontos, massas folhadas, sorvetes cremosos e cremes vegetais. Atenção: a legislação permite arredondar para \"0g de gordura trans\" na tabela se houver menos de 0,1g–0,2g por porção. Procure na lista de ingredientes por: gordura vegetal hidrogenada, gordura parcialmente hidrogenada ou óleo hidrogenado.",
+    contexto: "O exercício físico não neutraliza o efeito pró-inflamatório e cardiovascular da gordura trans industrial. Deve ser evitada tanto por sedentários quanto por atletas."
+  },
+  {
+    id: "proteina",
+    nome: "Proteína",
+    categoria: "Macronutrientes",
+    nivel: "Essencial",
+    papel: "Macronutriente estrutural formado por aminoácidos. Constrói e repara tecidos (músculos, pele, ossos), além de formar enzimas, hormônios e anticorpos do sistema imunológico.",
+    porque: "É o macronutriente que mais gera saciedade e tem o maior efeito térmico (o corpo gasta mais energia para digeri-la). A baixa ingestão leva à perda de massa muscular, fraqueza, recuperação lenta e maior dificuldade em manter o metabolismo ativo (especialmente em dietas de emagrecimento ou envelhecimento).",
+    riscos: "Em pessoas com rins saudáveis, ingestões altas de proteína são bem toleradas e seguras. Os riscos reais envolvem quem já possui doença renal crônica, além do fato de que priorizar fontes proteicas ultraprocessadas ou muito ricas em gordura saturada traz prejuízos indiretos.",
+    rotulos: "Melhores fontes costumam ser simples: carnes magras, ovos, peixes, laticínios (iogurte grego natural, ricota), leguminosas (feijão, grão-de-bico) e whey protein de boa qualidade. Nos rótulos, verifique a proporção de proteína vs. calorias e sódio/açúcares adicionados (muitas \"barras proteicas\" são apenas doces com proteína adicionada).",
+    contexto: "Quem pratica musculação ou treinos de força precisa de um aporte diário significativamente maior (geralmente entre 1,6g e 2,2g por kg de peso corporal) para sustentar a síntese proteica e a recomposição corporal."
+  },
+  {
+    id: "potassio",
+    nome: "Potássio",
+    categoria: "Eletrólitos e Minerais",
+    nivel: "Essencial",
+    papel: "Principal eletrólito do líquido intracelular (dentro das células). Atua em dupla direta com o sódio para regular o equilíbrio hídrico, a pressão arterial, a transmissão nervosa, o ritmo cardíaco e a contração muscular.",
+    porque: "Ajuda a relaxar os vasos sanguíneos e a contrabalancear o efeito do sódio na pressão arterial. A baixa ingestão (comum em dietas pobres em vegetais e frutas) pode contribuir para hipertensão, fadiga, fraqueza muscular, cãibras e, em quadros severos, arritmias.",
+    riscos: "Em pessoas com rins saudáveis, o excesso vindo da alimentação é facilmente eliminado na urina. O risco real de hipercalemia (excesso perigoso no sangue) ocorre em quem tem doença renal crônica, usa certos medicamentos para pressão ou exagera em suplementos isolados de potássio sem orientação.",
+    rotulos: "Abundante em alimentos in natura: batata, batata-doce, banana, abacate, feijões, lentilha, espinafre, água de coco, peixes e carnes. Quase inexistente em ultraprocessados (que costumam ter muito sódio e quase nenhum potássio). Em rótulos, pode aparecer como cloreto de potássio (muitas vezes usado em sais com teor reduzido de sódio) ou citrato de potássio.",
+    contexto: "Fundamental para quem treina e transpira, pois é perdido junto com o sódio no suor. A proporção entre sódio e potássio na dieta (mais potássio vindo de comida de verdade, menos sódio de ultraprocessados) é mais determinante para a saúde cardiovascular do que olhar apenas o sódio isolado."
+  },
+  {
+    id: "magnesio",
+    nome: "Magnésio",
+    categoria: "Eletrólitos e Minerais",
+    nivel: "Essencial",
+    papel: "Mineral cofator envolvido em mais de 300 reações enzimáticas no organismo, incluindo produção de energia (ATP), síntese proteica, função neuromuscular, controle glicêmico, regulação da pressão arterial e qualidade do sono/relaxamento muscular.",
+    porque: "Essencial para que os músculos consigam relaxar após a contração e para a eficiência da insulina. A ingestão cronicamente baixa pode se manifestar como fadiga, tremores musculares/espasmos, piora da qualidade do sono, maior sensibilidade ao estresse e pior controle da glicemia ao longo do tempo.",
+    riscos: "Pela alimentação comum, praticamente não há risco de excesso. Já em suplementos, doses altas (principalmente formas de baixa absorção como óxido de magnésio) podem causar desconforto gastrointestinal, náusea e diarreia osmótica. Em insuficiência renal, o acúmulo pode ser perigoso.",
+    rotulos: "Sementes (abóbora, chia, linhaça), oleaginosas (amêndoas, castanhas), leguminosas (feijão, grão-de-bico), vegetais verde-escuros (espinafre, couve), aveia, arroz integral e cacau. Em suplementos, formas como glicinato/bisglicinato e citrato costumam ter melhor absorção e tolerância digestiva que o óxido.",
+    contexto: "Quem pratica treino de força ou exercícios intensos tem uma demanda ligeiramente maior devido ao papel do magnésio no metabolismo energético, na recuperação neuromuscular e na perda discreta pelo suor. A prioridade deve ser sempre atingir a base via alimentação."
+  },
+  {
+    id: "saturada",
+    nome: "Gordura Saturada",
+    categoria: "Alvos de Moderação",
+    nivel: "Moderar",
+    papel: "Tipo de gordura sem ligações duplas entre carbonos (geralmente sólida em temperatura ambiente). Participa da estrutura das membranas celulares, da absorção de vitaminas lipossolúveis (A, D, E, K) e da produção hormonal (como testosterona).",
+    porque: "Embora o corpo consiga sintetizar parte dos ácidos graxos de que precisa, pequenas quantidades vêm naturalmente junto com alimentos nutritivos (ovos, laticínios, carnes magras). O problema não é a presença dela em si, mas a proporção dentro da dieta total.",
+    riscos: "Em excesso, tende a elevar o colesterol LDL (\"ruim\") e a partícula ApoB no sangue — especialmente quando substitui gorduras insaturadas (como azeite, abacate e oleaginosas) ou vem acompanhada de carboidratos refinados e superávit calórico. A elevação crônica do LDL é um dos principais fatores de risco para aterosclerose e doenças cardiovasculares.",
+    rotulos: "Cortes de carne muito gordurosos, embutidos, queijos amarelos, manteiga, banha em excesso, óleo de coco, óleo de palma (muito comum em biscoitos e produtos de padaria industrializados) e alimentos ultraprocessados com \"gordura vegetal\".",
+    contexto: "Mesmo quem treina regularmente e tem baixo percentual de gordura deve acompanhar exames de colesterol/LDL se consumir grandes volumes de gordura saturada, pois o exercício não anula totalmente o efeito lipídico dela no fígado."
+  },
+  {
+    id: "carbo-complexos",
+    nome: "Carboidratos Complexos",
+    categoria: "Macronutrientes",
+    nivel: "Essencial",
+    papel: "Carboidratos formados por cadeias mais longas de moléculas de glicose (amido e fibras) presentes em alimentos integrais e pouco processados. São a principal fonte de energia estável para o cérebro e para os músculos (armazenados como glicogênio).",
+    porque: "Fornecem energia gradual sem grandes oscilações de glicemia e insulina, além de virem acompanhados de fibras, vitaminas e minerais. A restrição severa por longos períodos em quem treina intenso costuma causar queda de rendimento, fadiga precoce, menor força e recuperação mais lenta.",
+    riscos: "Não há risco tóxico específico; o problema surge quando o consumo ultrapassa repetidamente a necessidade energética diária (superávit calórico contínuo), levando ao ganho de gordura corporal — ou quando a pessoa escolhe versões supostamente \"integrais\" que na prática têm pouca fibra e alta densidade calórica.",
+    rotulos: "Arroz integral, aveia, batata, batata-doce, mandioca, inhame, feijões, lentilha, grão-de-bico, pão 100% integral e frutas inteiras. Atenção no rótulo: confira se o primeiro ingrediente é farinha integral ou grão inteiro (muitos pães \"integrais\" são majoritariamente farinha branca enriquecida com um pouco de farelo e corante caramelo).",
+    contexto: "Em dias de treino intenso (especialmente musculação e cardio moderado/alto), carboidratos complexos são o combustível central para encher os estoques de glicogênio e poupar proteína muscular. Em dias sedentários ou de descanso, a quantidade pode ser ajustada ao gasto calórico real."
+  },
+  {
+    id: "ultraprocessados",
+    nome: "Alimentos Ultraprocessados",
+    categoria: "Evitar ao Máximo",
+    nivel: "Evitar ao máximo",
+    papel: "Formulações industriais feitas majoritariamente de substâncias extraídas de alimentos (açúcares, óleos refinados, amidos modificados, proteínas isoladas) e aditivos (emulsificantes, corantes, aromatizantes, realçadores de sabor) — com pouca ou nenhuma comida inteira de verdade.",
+    porque: "Não oferecem nenhum benefício nutricional exclusivo que não possa ser obtido de alimentos in natura ou minimamente processados. Eliminá-los ou reduzi-los ao mínimo só melhora a qualidade geral da dieta.",
+    riscos: "São projetados para serem hiperpalatáveis (combinação precisa de gordura, açúcar/amido e sal) e têm baixa densidade de fibras e proteína. Isso reduz a saciedade, acelera a velocidade de ingestão e leva facilmente ao consumo excessivo de calorias — além de deslocar alimentos ricos em micronutrientes da rotina e favorecer inflamação de baixo grau e alterações metabólicas.",
+    rotulos: "Embutidos (salsicha, presunto, salame), salgadinhos, refrigerantes, biscoitos recheados, macarrão instantâneo, refeições congeladas prontas, sorvetes e barras açucaradas. Sinal claro no rótulo: lista de ingredientes muito longa com nomes que você não teria em uma cozinha doméstica (maltodextrina, goma xantana, carboximetilcelulose, aromatizantes idênticos aos naturais, nitritos, corantes artificiais).",
+    contexto: "Mesmo quem tem alto gasto calórico no treino se beneficia de limitar ultraprocessados como base da alimentação. Podem entrar apenas como exceção eventual ou conveniência pontual, nunca como alicerce da rotina."
+  },
+  {
+    id: "insaturadas",
+    nome: "Gorduras Insaturadas (Mono e Poli-insaturadas)",
+    categoria: "Macronutrientes",
+    nivel: "Essencial",
+    papel: "Gorduras com uma (monoinsaturadas) ou mais (poli-insaturadas, incluindo ômega-3 e ômega-6) ligações duplas na cadeia de carbono, geralmente líquidas à temperatura ambiente. Participam da estrutura das membranas celulares, da sinalização inflamatória, da saúde cardiovascular e da absorção de vitaminas lipossolúveis (A, D, E, K).",
+    porque: "Quando substituem gorduras saturadas ou trans, ajudam a melhorar o perfil lipídico (reduzindo colesterol LDL e apoiando o equilíbrio metabólico). A ingestão insuficiente de gorduras essenciais (como ácidos graxos ômega-3 e ômega-6) pode prejudicar a integridade celular, a pele e processos anti-inflamatórios/metabólicos.",
+    riscos: "Mesmo sendo gorduras de perfil metabólico mais favorável, continuam sendo altamente calóricas (~9 kcal por grama). O consumo excessivo sem controle de porção pode gerar superávit calórico e ganho de gordura corporal, além de refeições muito gordurosas retardarem bastante a digestão em momentos específicos.",
+    rotulos: "Azeite de oliva extravirgem, abacate, castanhas, nozes, amêndoas, sementes (chia, linhaça, girassol), peixes gordurosos (salmão, sardinha, cavala) e óleos vegetais (como canola, girassol e soja). Nos rótulos, verifique se são óleos refinados em produtos ultraprocessados versus fontes integrais/prensadas.",
+    contexto: "Úteis tanto para quem treina quanto para quem é sedentário, ajudando na saciedade e na saúde cardiovascular. Apenas evite grandes quantidades imediatamente antes de treinos intensos se notar lentidão digestiva ou desconforto estomacal."
+  },
+  {
+    id: "alcool",
+    nome: "Álcool",
+    categoria: "Evitar ao Máximo",
+    nivel: "Evitar ao máximo",
+    papel: "Etanol — uma substância psicoativa e tóxica em excesso, metabolizada principalmente pelo fígado, que não é um nutriente essencial nem cumpre função fisiológica necessária para a sobrevivência.",
+    porque: "Não há necessidade biológica de álcool; eliminá-lo ou evitá-lo não causa deficiência nutricional alguma. Eventuais associações estatísticas antigas de pequenas doses com proteção cardiovascular têm sido revistas com cautela quando se isolam estilo de vida e hábitos gerais.",
+    riscos: "Além de adicionar calorias vazias (~7 kcal por grama de álcool puro, fora o açúcar de misturas), o fígado prioriza a metabolização do etanol — o que pode atrapalhar temporariamente a oxidação de gorduras e o controle glicêmico. O consumo frequente ou elevado prejudica a qualidade do sono (mesmo que pareça dar sono no início), reduz a síntese proteica muscular e a recuperação, eleva triglicerídeos e pressão arterial e aumenta riscos hepáticos e de saúde a longo prazo.",
+    rotulos: "Cervejas, vinhos, destilados, coquetéis prontos, mas também pode aparecer em quantidades residuais em certos molhos de preparo, sobremesas alcóolicas ou extratos/xaropes. Em bebidas prontas, fique atento às calorias ocultas de xaropes, sucos adoçados e tônicas açucaradas.",
+    contexto: "Para quem treina, o álcool é um dos sabotadores mais diretos da recuperação muscular, da qualidade do sono profundo/REM e da performance do dia seguinte — mesmo em quantidades moderadas na véspera de treinos importantes."
+  },
+  {
+    id: "adocantes",
+    nome: "Adoçantes (Edulcorantes)",
+    categoria: "Alvos de Moderação",
+    nivel: "Moderar",
+    papel: "Substâncias naturais ou artificiais com alto poder adoçante e pouca ou nenhuma caloria (como sucralose, acessulfame-K, aspartame, sacarina, estévia, taumatina ou polióis como eritritol, xilitol e sorbitol). Servem para dar sabor doce reduzindo o açúcar e as calorias do produto.",
+    porque: "Não são essenciais para o organismo; a falta não gera deficiência. Podem ser úteis como ferramenta de transição ou estratégia de redução calórica/de açúcar em quem tem dificuldade de cortar o doce de uma vez ou busca controlar a glicemia e o aporte energético.",
+    riscos: "Embora não provoquem o mesmo pico imediato de glicose no sangue que o açúcar comum na maioria dos casos, o sabor doce intenso pode manter a preferência por sabores muito doces em algumas pessoas. Polióis (como sorbitol, maltitol e xilitol) em doses maiores podem causar gases, estufamento, cólicas e efeito laxativo por fermentação/osmose no intestino.",
+    rotulos: "Refrigerantes e sucos “zero” ou “diet”, iogurtes zero açúcar, gelatinas, chicletes, balas sem açúcar, pastas de amendoim/caldas “zero” e suplementos/barras proteicas. Procure na lista de ingredientes por edulcorantes e polióis (terminados em -ol, como xilitol, eritritol, maltitol, sorbitol).",
+    contexto: "Em estratégias de controle de peso ou recomposição corporal, substituir bebidas ou caldas muito açucaradas por opções sem açúcar pode economizar calorias relevantes — desde que o seu intestino tolere bem os compostos usados e não dispare compulsão por outros doces."
+  },
+  {
+    id: "agua",
+    nome: "Água e Hidratação",
+    categoria: "Eletrólitos e Minerais",
+    nivel: "Essencial",
+    papel: "Componente majoritário do corpo humano e meio onde ocorrem praticamente todas as reações bioquímicas. Regula a temperatura corporal (pelo suor), o volume sanguíneo, o transporte de nutrientes e oxigênio, a lubrificação articular e a eliminação de resíduos pelos rins.",
+    porque: "A desidratação — mesmo leve (1% a 2% da massa corporal em água) — já reduz a capacidade física e cognitiva, aumenta a sensação de esforço no treino, favorece dor de cabeça, fadiga, queda de performance e constipação (especialmente quando há consumo alto de fibras).",
+    riscos: "Em condições normais, os rins eliminam o excesso com facilidade. O risco ocorre na hiper-hidratação extrema em curto tempo (especialmente bebendo grandes volumes de água pura sem eletrólitos durante exercícios prolongados com suor intenso), o que pode diluir o sódio sanguíneo (hiponatremia) — condição potencialmente grave.",
+    rotulos: "Além da água pura, parte da hidratação diária vem de bebidas como café, chás sem açúcar e alimentos ricos em água (frutas, legumes, sopas, caldos). Em águas minerais ou bebidas esportivas, confira rótulos para ver teores de sódio, potássio ou carboidratos adicionados.",
+    contexto: "Quem treina — sobretudo em ambientes quentes, sessões longas ou treinos intensos — perde líquido e eletrólitos pelo suor e precisa hidratar-se antes, durante e após a sessão, ajustando a ingestão de líquidos à sede e à perda real de peso/suor."
+  },
+  {
+    id: "cafeina",
+    nome: "Cafeína",
+    categoria: "Alvos de Moderação",
+    nivel: "Moderar",
+    papel: "Estimulante do sistema nervoso central (antagonista dos receptores de adenosina) presente naturalmente no café, chá, mate, cacau e guaraná, e adicionado a energéticos e pré-treinos. Reduz temporariamente a percepção de fadiga e aumenta o estado de alerta e foco.",
+    porque: "Não é um nutriente essencial; a ausência não causa deficiência fisiológica. Em quem já tem hábito regular, parar abruptamente pode causar sintomas temporários de abstinência (dor de cabeça, sonolência, irritabilidade e queda temporária de foco) por alguns dias.",
+    riscos: "Doses altas, sensibilidade individual ou consumo tarde do dia podem causar ansiedade, palpitações, tremor, irritabilidade, desconforto gastrointestinal e piora da arquitetura do sono (mesmo que você consiga adormecer, o sono profundo pode ser afetado devido à meia-vida da cafeína, que costuma levar cerca de 5 horas ou mais para cair pela metade).",
+    rotulos: "Café, chá preto/verde/mate, refrigerantes de cola, bebidas energéticas, pré-treinos, chocolates amargos e alguns analgésicos/suplementos. Em rótulos de pré-treinos e suplementos, pode aparecer como cafeína anidra ou extrato de guaraná/chá verde.",
+    contexto: "No treino, doses moderadas (em geral cerca de 3 a 6 mg/kg de peso corporal, testadas previamente) podem melhorar foco, percepção de esforço e desempenho em força ou resistência. Evite consumir no fim da tarde ou à noite para não comprometer o sono e a recuperação muscular."
+  }
+];
+
+/* Aba Rótulos e Ingredientes: edite ou acrescente objetos {titulo, texto} em cada grupo. */
+const ROTULOS = {
+  ingredientes: [
+    { titulo: 'Ordem decrescente de peso', texto: 'O que vem primeiro está em maior quantidade. Se açúcar, farinha refinada ou óleo vegetal lideram, esse é o verdadeiro ingrediente principal do produto — não importa o que diz a frente da embalagem.' },
+    { titulo: 'A regra do tamanho da lista', texto: 'Listas curtas com ingredientes reconhecíveis de cozinha costumam indicar menor processamento. Listas longas cheias de xaropes, amidos modificados, isolados proteicos e aditivos apontam para ultraprocessados.' },
+    { titulo: 'Disfarces de açúcar', texto: 'Xarope de glicose/frutose, maltodextrina, dextrose, açúcar invertido, melado, néctar de agave, maltose, caldo de cana. Indústrias costumam usar 2 ou 3 tipos diferentes de açúcar para nenhum deles assumir o 1º lugar isolado na lista.' },
+    { titulo: 'Disfarces de sódio e gorduras', texto: 'Sódio pode aparecer como glutamato monossódico, bicarbonato, citrato, fosfato ou conservantes com sódio; gorduras problemáticas podem aparecer como gordura vegetal hidrogenada, parcialmente hidrogenada ou óleo de palma/coco em excesso.' }
+  ],
+  tabela: [
+    { titulo: 'Porção da embalagem vs. o que você come', texto: 'A tabela mostra valores para uma porção definida pelo fabricante (muitas vezes pequena, como 30g de biscoito, 20g de snack ou meia unidade). Se você come o dobro ou o pacote inteiro, multiplique tudo (calorias, carboidratos, açúcares, gorduras e sódio).' },
+    { titulo: 'Densidade calórica e saciedade', texto: 'Compare calorias totais junto com proteína e fibra. Um produto com muitas calorias e quase zero proteína/fibra tende a gerar pouca saciedade e facilitar o excesso calórico.' },
+    { titulo: 'Açúcares totais vs. açúcares adicionados', texto: 'Diferencie o açúcar que já faz parte do alimento (como lactose do leite ou frutose da fruta) daquele adicionado durante o preparo/fabricação.' },
+    { titulo: 'Sódio e gorduras saturadas/trans', texto: 'Use a tabela para medir o impacto real dentro do seu dia — especialmente se você já come alimentos salgados ou fontes de gordura saturada em outras refeições.' }
+  ],
+  armadilhas: [
+    { titulo: '“Zero gordura trans”', texto: 'A legislação permite declarar 0g quando a quantidade por porção fica abaixo de um limiar mínimo (ex.: menos de 0,1g ou 0,2g, conforme a norma). Se você consome várias porções ou vários produtos com gordura parcialmente hidrogenada na lista de ingredientes, o consumo acumulado existe.' },
+    { titulo: '“Integral”, “Fit”, “Natural” ou “Light”', texto: 'São apelos comerciais. Um pão pode se dizer “integral” e ter farinha branca como primeiro ingrediente; um produto pode ser “light” em gordura e compensar com mais açúcar ou amido; algo “natural” ainda pode ter alta densidade calórica.' },
+    { titulo: 'Porcentagem do Valor Diário (%VD)', texto: 'Baseada em uma referência padrão (ex.: dieta de 2.000 kcal). Serve como referência rápida, mas não substitui seu contexto individual — alguém que treina pesado, pesa mais ou faz recomposição/manutenção/déficit tem necessidades diferentes de uma referência genérica.' }
+  ],
+  checklist: [
+    { titulo: '1. Olhe os 3 primeiros ingredientes', texto: 'Eles dizem o que o produto realmente é.' },
+    { titulo: '2. Confira a porção real', texto: 'Veja fibra, proteína, açúcares adicionados e sódio na quantidade que você de fato come.' },
+    { titulo: '3. Ignore o marketing da frente', texto: 'Cheque a lista de ingredientes, não os apelos da embalagem.' },
+    { titulo: '4. Avalie saciedade e meta do dia', texto: 'Esse alimento ajuda ou atrapalha sua saciedade e o seu objetivo hoje?' }
+  ]
+};
+
+/* Aba Grupos e Listas: para adicionar alimentos, inclua mais textos em 'itens'. Para novos grupos ou subgrupos, copie um objeto. */
+const GRUPOS = [
+  {
+    id: 'carboidratos', nome: 'Carboidratos', icone: '🍞', cor: 'bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200',
+    papel: 'Principal fonte de energia.',
+    explicacao: 'Quanto mais lenta a absorção, mais estável é a energia e mais longa tende a ser a saciedade. Já a absorção muito rápida favorece picos e quedas mais curtos de energia e retorno mais rápido da fome.',
+    subgrupos: [
+      { nome: 'Açúcares simples (rápidos)', itens: ['açúcar refinado', 'açúcar mascavo', 'açúcar demerara', 'mel', 'melado', 'geleia de fruta', 'suco de fruta integral', 'refrigerante comum', 'chocolate ao leite', 'xarope de glicose/milho', 'rapadura', 'néctar de agave', 'xarope de bordo (maple syrup)', 'chocolate amargo 70% (com açúcar)', 'bala/doce de leite', 'sorvete de massa', 'bebida isotônica adoçada', 'achocolatado em pó açucarado', 'gelatina comum com açúcar', 'pudim/manjar adoçado', 'biscoito recheado', 'refrigerante/chá gelado adoçado', 'calda de chocolate/caramelo', 'barra de cereal açucarada', 'doce de fruta em calda', 'pão doce/sonho com cobertura', 'açúcar de coco', 'leite condensado', 'brigadeiro/trufa', 'suco de laranja concentrado adoçado', 'bebida energética açucarada', 'picolé de fruta açucarado', 'cereal matinal açucarado', 'cookie/biscoito com gotas de chocolate'] },
+      { nome: 'Refinados (digestão mais rápida)', itens: ['pão branco de forma', 'pão francês', 'arroz branco polido', 'macarrão tradicional', 'biscoito cream cracker', 'bolacha maisena', 'tapioca pura', 'cuscuz de milho fino', 'torrada branca', 'bolo simples com farinha branca', 'massa de pastel', 'pão de batata tradicional', 'torrada integral com farinha branca (mistura)', 'wrap/tortilha de farinha branca', 'biscoito de arroz comum', 'farinha de mandioca branca', 'farinha de milho refinada', 'panqueca simples de farinha branca', 'nhoque tradicional de batata e farinha branca', 'macarrão instantâneo (sem tempero extra)', 'pão sírio branco', 'croissants/folhados de farinha branca', 'waffle tradicional de farinha branca', 'massa de pizza branca', 'bolacha de água e sal comum', 'farinha de rosca comum', 'pão de queijo tradicional (polvilho/amido)', 'wrap integral com farinha branca majoritária', 'torrada de pão branco', 'massa de lasanha branca', 'biscoito tipo polvilho assado', 'farinha de trigo branca', 'arroz glutinoso/arroz doce sem fibra', 'massa de panqueca/crepe refinada'] },
+      { nome: 'Complexos / Integrais (absorção mais lenta e mais fibra)', itens: ['aveia em flocos', 'pão 100% integral', 'arroz integral', 'arroz parboilizado', 'batata inglesa', 'batata-doce', 'mandioca/aipim', 'inhame', 'milho verde', 'quinoa', 'pão de centeio integral', 'cevada em grão', 'trigo em grão/bulgur', 'ervilha', 'soja em grão/edamame', 'banana-nanica/prata inteira', 'maçã inteira com casca', 'pera inteira com casca', 'laranja inteira (gomo/bagaço)', 'farelo de aveia', 'flocão de milho integral', 'pão 100% integral de sementes', 'macarrão integral (100% trigo integral)', 'batata-baroa/mandioquinha', 'feijão-fradinho', 'feijão-branco', 'morango/frutas vermelhas inteiras', 'kiwi/mamão inteiros', 'farinha de aveia integral', 'sorgo/milheto em grão', 'centeio em grão', 'grão-de-bico em conserva/cozido', 'lentilha vermelha/verde', 'abacaxi/manga inteiros', 'ameixa/pêssego inteiros', 'uva inteira (com casca/semente)', 'batata-roxa/inhame cozido'] }
+    ]
+  },
+  {
+    id: 'proteinas', nome: 'Proteínas', icone: '🍗', cor: 'bg-rose-100 text-rose-900 dark:bg-rose-900/40 dark:text-rose-200',
+    papel: 'Construção/manutenção muscular e maior saciedade.',
+    subgrupos: [
+      { itens: ['peito de frango', 'coxa/sobrecoxa de frango sem pele', 'ovo inteiro', 'clara de ovo', 'patinho bovino', 'músculo bovino', 'filé de tilápia', 'salmão', 'iogurte grego natural sem açúcar', 'ricota', 'peito de peru/chester (sem excesso de sódio)', 'acém bovino magro', 'coxão mole/duro', 'atum em água', 'sardinha em água ou azeite (escorrida)', 'bacalhau', 'camarão', 'queijo cottage', 'leite integral', 'whey protein isolado/concentrado', 'lombo suíno', 'filé mignon suíno', 'peito de frango desfiado', 'lagarto bovino', 'alcatra/contrafilé magro (apara visível removida)', 'merluza/pescada', 'tofu firme', 'edamame/soja cozida', 'iogurte natural integral sem açúcar', 'queijo minas frescal/ricota temperada', 'carne moída magra (patinho/acém)', 'pernil suíno magro', 'sobrecoxa desossada sem pele', 'truta/salmão selvagem', 'cavala/arenque', 'tempeh', 'proteína texturizada de soja (PTS)', 'kefir natural sem açúcar', 'queijo quark/cottage com baixo teor de gordura', 'albumina/proteína isolada do leite'] }
+    ]
+  },
+  {
+    id: 'gorduras', nome: 'Gorduras', icone: '🥑', cor: 'bg-lime-100 text-lime-900 dark:bg-lime-900/40 dark:text-lime-200',
+    papel: 'Saúde hormonal, absorção de vitaminas e energia concentrada.',
+    subgrupos: [
+      { nome: 'Menor densidade calórica / mais leves na porção', nota: 'Alimentos em que a gordura vem junto de água, proteína ou fibra, exigindo mais volume para somar muitas calorias.', itens: ['abacate/guacamole (porção moderada)', 'iogurte integral', 'queijos mais leves', 'gema de ovo dentro da refeição'] },
+      { nome: 'Alta densidade calórica (concentradas)', nota: 'Ótimas na medida certa, mas porções grandes (ex.: 100g de castanha) fazem as calorias subirem rápido.', itens: ['azeite de oliva extravirgem', 'óleos', 'manteiga', 'banha', 'castanha de caju', 'nozes', 'amêndoas', 'amendoim/manteiga de amendoim', 'sementes', 'castanha-do-pará', 'semente de abóbora', 'semente de girassol', 'óleo de coco', 'avelã', 'macadâmia', 'pistache', 'tahine (pasta de gergelim)', 'óleo de abacate', 'óleo de girassol/canola', 'banha suína', 'pasta de amendoim 100% (só amendoim)', 'pasta de castanha/amêndoa integral', 'semente de gergelim', 'semente de papoula/cânhamo', 'azeite de oliva comum/refinado', 'creme de leite fresco (com moderação)', 'óleo de gergelim torrado', 'bacon'] }
+    ]
+  },
+  {
+    id: 'fibras', nome: 'Fibras', icone: '🥦', cor: 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900/40 dark:text-emerald-200',
+    papel: 'Saciedade, saúde intestinal e redução da velocidade de absorção do açúcar.',
+    subgrupos: [
+      { itens: ['feijão carioca', 'feijão preto', 'lentilha', 'grão-de-bico', 'chia', 'linhaça', 'brócolis', 'couve-flor', 'repolho', 'couve-manteiga', 'cenoura crua ou cozida', 'abobrinha', 'berinjela', 'alcachofra/aspargos', 'quiabo', 'vagem', 'pepino com casca', 'pimentão', 'tomate', 'alface/rúcula/agrião', 'psyllium (fibra solúvel)', 'farelo de trigo/aveia', 'couve-de-bruxelas', 'acelga', 'repolho roxo', 'cenoura baby', 'rabanete', 'aipo/salsão', 'farinha de linhaça dourada/marrom', 'farelo de arroz/aveia'] }
+    ]
+  }
+];
+
+const CATEGORIAS = ["Todos", "Eletrólitos e Minerais", "Macronutrientes", "Alvos de Moderação", "Evitar ao Máximo"];
+const NIVEL_ESTILO = {
+  "Essencial": { chip: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300", dot: "bg-emerald-500" },
+  "Moderar": { chip: "bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300", dot: "bg-amber-500" },
+  "Evitar ao máximo": { chip: "bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300", dot: "bg-red-500" }
+};
+const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+function NivelChip({ item }) {
+  const e = NIVEL_ESTILO[item.nivel] || NIVEL_ESTILO["Moderar"];
+  return (
+    <span className={"inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold " + e.chip}>
+      <span className={"h-2 w-2 rounded-full " + e.dot}></span>
+      {item.nivel}{item.nivelNota ? " (" + item.nivelNota + ")" : ""}
+    </span>
+  );
+}
+
+function Secao({ titulo, texto }) {
+  return (
+    <div>
+      <h4 className="text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400">{titulo}</h4>
+      <p className="mt-1 text-sm leading-relaxed">{texto}</p>
+    </div>
+  );
+}
+
+function Ficha({ item, aberta, onToggle }) {
+  return (
+    <article className="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <button onClick={onToggle} className="flex w-full items-start justify-between gap-3 p-4 text-left">
+        <div>
+          <h3 className="text-lg font-bold">{item.nome}</h3>
+          <p className="text-sm text-slate-500 dark:text-slate-400">{item.categoria}</p>
+          <div className="mt-2"><NivelChip item={item} /></div>
+        </div>
+        <span className="mt-1 text-xl text-slate-400">{aberta ? "−" : "+"}</span>
+      </button>
+      {aberta && (
+        <div className="space-y-4 border-t border-slate-200 p-4 dark:border-slate-800">
+          <Secao titulo="O que é / Papel no corpo" texto={item.papel} />
+          <Secao titulo="Por que consumir / O que a falta causa" texto={item.porque} />
+          <Secao titulo="Riscos do excesso / Por que moderar" texto={item.riscos} />
+          <Secao titulo="Onde se esconde / Nomes nos rótulos" texto={item.rotulos} />
+          <div className="rounded-xl bg-indigo-50 p-3 dark:bg-indigo-950/40">
+            <Secao titulo="Contexto prático (Exercício vs. Sedentarismo)" texto={item.contexto} />
+          </div>
+        </div>
+      )}
+    </article>
+  );
+}
+
+function CardR({ titulo, texto }) {
+  return (
+    <div className='rounded-xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+      <h4 className='font-bold'>{titulo}</h4>
+      <p className='mt-1 text-sm leading-relaxed'>{texto}</p>
+    </div>
+  );
+}
+
+function CalcPorcao() {
+  const [v, setV] = useState({ kcal: 150, acucar: 8, sodio: 200, qtd: 3 });
+  const set = (k) => (e) => setV({ ...v, [k]: parseFloat(e.target.value) || 0 });
+  const campos = [['kcal', 'Calorias por porção (kcal)'], ['acucar', 'Açúcares adicionados por porção (g)'], ['sodio', 'Sódio por porção (mg)'], ['qtd', 'Porções que você realmente come']];
+  const total = [['Calorias', v.kcal * v.qtd, 'kcal'], ['Açúcares adicionados', v.acucar * v.qtd, 'g'], ['Sódio', v.sodio * v.qtd, 'mg']];
+  return (
+    <div className='rounded-xl bg-indigo-50 p-4 dark:bg-indigo-950/40'>
+      <h4 className='font-bold'>Calculadora de porção real</h4>
+      <p className='mb-3 text-xs text-slate-600 dark:text-slate-400'>Copie os valores da tabela e veja o total do que você come. Os números iniciais são só um exemplo.</p>
+      <div className='grid grid-cols-2 gap-3'>
+        {campos.map(([k, l]) => (
+          <label key={k} className='text-xs font-medium'>{l}
+            <input type='number' min='0' value={v[k]} onChange={set(k)} className='mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900' />
+          </label>
+        ))}
+      </div>
+      <div className='mt-3 grid grid-cols-3 gap-2 text-center'>
+        {total.map(([n, val, u]) => (
+          <div key={n} className='rounded-lg bg-white p-2 dark:bg-slate-900'>
+            <div className='text-lg font-extrabold'>{Math.round(val * 10) / 10}<span className='text-xs font-semibold'> {u}</span></div>
+            <div className='text-xs text-slate-500 dark:text-slate-400'>{n}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* Associações ao clicar num alimento.
+   ASSOCIACOES: específicas, a chave é o texto EXATO do alimento na lista (GRUPOS). Para adicionar, cole {associar, motivo} com a chave nova.
+   ASSOCIACAO_PADRAO: usada quando o alimento não tem associação específica; chave = 'idDoGrupo:índiceDoSubgrupo'. */
+const ASSOCIACOES = {
+  'geleia de fruta': { associar: 'Pão integral + ovos ou ricota/queijo cottage; ou iogurte natural com aveia.', motivo: 'Geleia é açúcar simples de absorção rápida; com fibra e proteína a curva de glicose sobe mais devagar e a saciedade dura mais. Mantenha a porção pequena.' },
+  'pão branco de forma': { associar: 'Ovos, queijo cottage/ricota, peito de peru ou atum, mais uma fruta inteira ou folhas.', motivo: 'Pão branco é amido sem fibra e digere rápido, com pouca saciedade sozinho; proteína e fibra tornam a digestão mais gradual.' },
+  'castanha de caju': { associar: 'Fruta inteira ou iogurte natural com aveia, em porção medida.', motivo: 'Gordura concentrada: pouca quantidade já soma muitas calorias. A fruta ou o iogurte adicionam volume, fibra e proteína, e a porção medida controla as calorias.' },
+  'arroz branco polido': { associar: 'Feijão (carioca/preto) + proteína (frango, ovo, peixe) + legumes ou salada.', motivo: 'Arroz branco é digerido mais rápido; o feijão traz fibra e proteína, e junto com os vegetais deixam a refeição mais saciante e a energia mais estável.' },
+  'suco de fruta integral': { associar: 'Prefira a fruta inteira; se tomar suco, junto de uma refeição com proteína e fibra, em porção pequena.', motivo: 'No suco as fibras são removidas ou quebradas e o açúcar de várias frutas vem concentrado em poucos goles: mais carga glicêmica e calorias, menos saciedade.' },
+  'aveia em flocos': { associar: 'Iogurte natural/grego, leite, ovos ou whey + fruta inteira; chia ou linhaça para mais fibra.', motivo: 'Aveia tem fibra solúvel e absorção mais lenta; com proteína e fruta vira uma refeição saciante e de energia estável. Aumente a fibra aos poucos, com água.' },
+  'bacon': { associar: 'Em pequena quantidade, como tempero ou complemento, junto de ovos, folhas, legumes ou feijão; a proteína principal do prato deve vir de outra fonte (ovos, frango, peixe, carne magra).', motivo: 'Apesar de ter alguma proteína, o bacon pesa muito mais como fonte de gordura concentrada, caloria e sódio — por isso não deve ser tratado como fonte principal de proteína no prato, devendo entrar com moderação.' }
+};
+
+const ASSOCIACAO_PADRAO = {
+  'carboidratos:0': { associar: 'Uma fonte de proteína (iogurte natural, ovos, queijo) e/ou fibra (fruta inteira, aveia, chia), de preferência dentro de uma refeição e não isolado.', motivo: 'O açúcar simples é absorvido rápido e causa pico de glicose seguido de queda. Proteína e fibra deixam o esvaziamento do estômago mais lento e suavizam a curva, mas não eliminam as calorias nem o total de açúcar.' },
+  'carboidratos:1': { associar: 'Proteína (ovos, frango, queijo, atum) + fibra (verduras, legumes, feijão) e, quando der, um pouco de gordura boa (azeite, abacate).', motivo: 'O amido refinado não tem fibra e é digerido mais rápido; com proteína, fibra e gordura a digestão fica gradual e a saciedade dura mais.' },
+  'carboidratos:2': { associar: 'Uma fonte de proteína (ovos, frango, peixe, iogurte natural) e vegetais; ajuste a porção ao seu gasto do dia.', motivo: 'Já têm absorção mais lenta e mais fibra; a proteína completa o prato e prolonga a saciedade. O que define o resultado é a porção e o total do dia.' },
+  'proteinas:0': { associar: 'Carboidrato complexo (arroz integral, batata, feijão) + vegetais ricos em fibra.', motivo: 'A proteína dá saciedade e recuperação muscular; o carboidrato repõe energia e a fibra deixa a digestão gradual.' },
+  'gorduras:0': { associar: 'Carboidrato complexo e fibras (pão integral, frutas, folhas) e proteína; use a gordura como parte da refeição.', motivo: 'Aqui a gordura vem junto de água, proteína ou fibra, então é preciso mais volume para somar muitas calorias; dentro da refeição ajuda na saciedade.' },
+  'gorduras:1': { associar: 'Alimentos volumosos e ricos em fibra (frutas, salada, aveia, iogurte natural), com a porção medida.', motivo: 'Gordura concentrada tem cerca de 9 kcal por grama; porções grandes (ex.: 100g de castanha) somam calorias rapidamente, então a porção é o que importa.' },
+  'fibras:0': { associar: 'Proteína (ovos, frango, peixe) e uma fonte de carboidrato; beba água ao longo do dia.', motivo: 'A fibra desacelera a digestão e a absorção do açúcar e aumenta a saciedade; aumentar fibra sem água pode causar gases e desconforto.' }
+};
+
+/* Tags do painel do alimento. Cada tag pode ser o id de uma ficha (clicável, abre a ficha completa) ou um texto livre (apenas selo).
+   Ids das fichas: sodio, acucares, fibras, trans, proteina, potassio, magnesio, saturada, carbo-complexos, ultraprocessados, insaturadas, alcool, adocantes, agua, cafeina.
+   TAGS_ALIMENTO: específicas (chave = texto exato do alimento). TAGS_PADRAO: por grupo/subgrupo, usadas quando não há lista específica. */
+const TAGS_ALIMENTO = {
+  'bacon': ['sodio', 'saturada', 'Alta densidade calórica'],
+  'manteiga': ['saturada', 'Alta densidade calórica'],
+  'banha': ['saturada', 'Alta densidade calórica'],
+  'banha suína': ['saturada', 'Alta densidade calórica'],
+  'óleo de coco': ['saturada', 'Alta densidade calórica'],
+  'azeite de oliva extravirgem': ['insaturadas', 'Alta densidade calórica'],
+  'castanha de caju': ['insaturadas', 'Alta densidade calórica'],
+  'nozes': ['insaturadas', 'Alta densidade calórica'],
+  'amêndoas': ['insaturadas', 'magnesio', 'Alta densidade calórica'],
+  'amendoim/manteiga de amendoim': ['insaturadas', 'Alta densidade calórica'],
+  'abacate/guacamole (porção moderada)': ['insaturadas', 'potassio', 'Menor densidade calórica'],
+  'macarrão instantâneo (sem tempero extra)': ['ultraprocessados', 'sodio', 'Digestão rápida'],
+  'biscoito recheado': ['acucares', 'ultraprocessados'],
+  'bebida isotônica adoçada': ['acucares', 'sodio'],
+  'bebida energética açucarada': ['acucares', 'cafeina'],
+  'peito de peru/chester (sem excesso de sódio)': ['proteina', 'sodio'],
+  'banana-nanica/prata inteira': ['potassio', 'fibras'],
+  'batata inglesa': ['carbo-complexos', 'potassio'],
+  'batata-doce': ['carbo-complexos', 'potassio']
+};
+const TAGS_PADRAO = {
+  'carboidratos:0': ['acucares'],
+  'carboidratos:1': ['Digestão rápida'],
+  'carboidratos:2': ['carbo-complexos', 'fibras'],
+  'proteinas:0': ['proteina'],
+  'gorduras:0': ['Menor densidade calórica'],
+  'gorduras:1': ['Alta densidade calórica'],
+  'fibras:0': ['fibras']
+};
+
+/* Nutrição estimada por 100 g (valores médios aproximados). Cada linha: nome exato do alimento: kcal, carboidratos(g), proteínas(g), gorduras totais(g), saturada(g), fibras(g), sódio(mg).
+   Considerados como costumam ser consumidos: arroz, massas, feijões, grãos, carnes e peixes cozidos/grelhados; flocos, farinhas, farelos, whey e PTS secos.
+   Para editar, mude os números da linha. Alimento sem linha usa NUTRI_PADRAO (estimativa genérica do grupo/subgrupo). */
+const NUTRI_TXT = `
+açúcar refinado: 387,100,0,0,0,0,1
+açúcar mascavo: 380,98,0.1,0,0,0,30
+açúcar demerara: 387,99.5,0.1,0,0,0,10
+mel: 304,82,0.3,0,0,0.2,4
+melado: 290,75,0,0,0,0,37
+geleia de fruta: 260,65,0.4,0.1,0,1,20
+suco de fruta integral: 50,12,0.5,0.1,0,0.1,3
+refrigerante comum: 42,10.6,0,0,0,0,10
+chocolate ao leite: 535,59,7.7,30,18,3,80
+xarope de glicose/milho: 286,77,0,0,0,0,30
+rapadura: 355,91,0.5,0.1,0,0,30
+néctar de agave: 310,76,0.1,0.5,0,0.2,4
+xarope de bordo (maple syrup): 260,67,0,0,0,0,12
+chocolate amargo 70% (com açúcar): 570,35,8,42,25,11,20
+bala/doce de leite: 315,55,6,7,4.5,0,120
+sorvete de massa: 207,24,3.5,11,6.8,0.7,80
+bebida isotônica adoçada: 24,6,0,0,0,0,45
+achocolatado em pó açucarado: 385,88,4,3,1.7,5,100
+gelatina comum com açúcar: 62,14.5,1.2,0,0,0,50
+pudim/manjar adoçado: 130,22,3,3,1.8,0,80
+biscoito recheado: 480,69,5,20,9,2,300
+refrigerante/chá gelado adoçado: 35,8.5,0,0,0,0,8
+calda de chocolate/caramelo: 270,63,1.5,1,0.5,1,60
+barra de cereal açucarada: 390,72,5,8,3,4,150
+doce de fruta em calda: 90,23,0.4,0.1,0,1,5
+pão doce/sonho com cobertura: 390,50,6,19,8,1.5,280
+açúcar de coco: 375,93,1,0,0,0,40
+leite condensado: 321,54,7.9,8.7,5.5,0,127
+brigadeiro/trufa: 410,55,4,19,11,1,60
+suco de laranja concentrado adoçado: 50,12.5,0.5,0.1,0,0.1,5
+bebida energética açucarada: 45,11,0,0,0,0,40
+picolé de fruta açucarado: 80,20,0.2,0,0,0.2,5
+cereal matinal açucarado: 380,85,5,2,0.5,3,400
+cookie/biscoito com gotas de chocolate: 480,65,5,22,11,2,350
+pão branco de forma: 265,49,9,3.2,0.7,2.7,490
+pão francês: 300,58,8,3,0.8,2.3,640
+arroz branco polido: 130,28,2.5,0.3,0.1,0.4,1
+macarrão tradicional: 158,31,5.8,0.9,0.2,1.8,1
+biscoito cream cracker: 430,70,9,13,5.5,2.5,800
+bolacha maisena: 440,75,7,11,4.5,2,350
+tapioca pura: 240,59,0,0,0,0,2
+cuscuz de milho fino: 113,25,2.2,0.7,0.1,2,5
+torrada branca: 400,73,11,6,1.5,3,650
+bolo simples com farinha branca: 340,55,5,11,3,1,250
+massa de pastel: 300,52,7,6,1.5,2,350
+pão de batata tradicional: 280,52,8,4,1,2,420
+torrada integral com farinha branca (mistura): 400,72,11,7,1.5,5,600
+wrap/tortilha de farinha branca: 310,52,8,7,2.5,2.5,600
+biscoito de arroz comum: 387,82,8,3,0.7,2,100
+farinha de mandioca branca: 360,88,1.5,0.3,0.1,6,10
+farinha de milho refinada: 365,79,7,1.5,0.3,3,5
+panqueca simples de farinha branca: 230,30,6.5,9,2.5,1,420
+nhoque tradicional de batata e farinha branca: 150,31,4,0.8,0.2,1.5,350
+macarrão instantâneo (sem tempero extra): 160,22,3.5,6.5,3,1,250
+pão sírio branco: 275,56,9,1.2,0.2,2.2,536
+croissants/folhados de farinha branca: 406,46,8.2,21,12,2.4,400
+waffle tradicional de farinha branca: 290,37,7,13,3,1.5,470
+massa de pizza branca: 270,50,8,4,1,2,600
+bolacha de água e sal comum: 430,73,10,10,4,2.5,800
+farinha de rosca comum: 395,72,13,5,1,4,730
+pão de queijo tradicional (polvilho/amido): 330,40,5,17,8,0.5,520
+wrap integral com farinha branca majoritária: 300,50,9,7,2,4,600
+torrada de pão branco: 390,72,11,6,1.2,3,620
+massa de lasanha branca: 158,31,5.8,0.9,0.2,1.8,1
+biscoito tipo polvilho assado: 400,80,1.5,8,3,0.5,420
+farinha de trigo branca: 364,76,10,1,0.2,2.7,2
+arroz glutinoso/arroz doce sem fibra: 150,29,3,2.8,1.5,0.3,50
+massa de panqueca/crepe refinada: 210,28,6,8,2.5,1,380
+aveia em flocos: 390,66,14,8.5,1.5,10,5
+pão 100% integral: 250,45,10,3.5,0.7,7,450
+arroz integral: 124,26,2.6,1,0.2,1.8,3
+arroz parboilizado: 123,26.5,2.8,0.3,0.1,0.8,2
+batata inglesa: 87,20,1.9,0.1,0,1.8,4
+batata-doce: 77,18,1.4,0.1,0,2.5,30
+mandioca/aipim: 125,30,0.6,0.3,0.1,1.6,2
+inhame: 118,28,1.5,0.2,0,4,11
+milho verde: 96,21,3.4,1.5,0.2,2.4,15
+quinoa: 120,21,4.4,1.9,0.2,2.8,7
+pão de centeio integral: 250,48,8.5,3.3,0.6,6,600
+cevada em grão: 123,28,2.3,0.4,0.1,3.8,3
+trigo em grão/bulgur: 83,19,3,0.2,0,4.5,5
+ervilha: 84,15,5.4,0.2,0,5.5,3
+soja em grão/edamame: 121,9.9,12,5.2,0.6,5.2,6
+banana-nanica/prata inteira: 89,23,1.1,0.3,0.1,2.6,1
+maçã inteira com casca: 52,14,0.3,0.2,0,2.4,1
+pera inteira com casca: 57,15,0.4,0.1,0,3.1,1
+laranja inteira (gomo/bagaço): 47,12,0.9,0.1,0,2.4,0
+farelo de aveia: 246,66,17,7,1.2,15,4
+flocão de milho integral: 360,77,7,2,0.3,5,5
+pão 100% integral de sementes: 270,42,12,6,1,8,450
+macarrão integral (100% trigo integral): 124,26,5.3,0.5,0.1,4.5,3
+batata-baroa/mandioquinha: 80,19,1,0.2,0,1.8,5
+feijão-fradinho: 116,21,8,0.5,0.1,6.5,4
+feijão-branco: 139,25,9.7,0.4,0.1,6.3,6
+morango/frutas vermelhas inteiras: 33,8,0.7,0.3,0,2,1
+kiwi/mamão inteiros: 52,12.5,0.8,0.3,0.1,2.5,3
+farinha de aveia integral: 380,66,14,8,1.5,10,5
+sorgo/milheto em grão: 120,26,3.5,1,0.2,2.5,3
+centeio em grão: 110,23,3.6,0.8,0.1,5,3
+grão-de-bico em conserva/cozido: 164,27,8.9,2.6,0.3,7.6,7
+lentilha vermelha/verde: 116,20,9,0.4,0.1,7.9,2
+abacaxi/manga inteiros: 55,14,0.6,0.2,0.1,1.6,1
+ameixa/pêssego inteiros: 45,11,0.8,0.3,0,1.5,0
+uva inteira (com casca/semente): 69,18,0.7,0.2,0.1,0.9,2
+batata-roxa/inhame cozido: 90,21,1.7,0.1,0,3,10
+peito de frango: 165,0,31,3.6,1,0,74
+coxa/sobrecoxa de frango sem pele: 180,0,25,8,2.2,0,90
+ovo inteiro: 155,1.1,13,11,3.3,0,124
+clara de ovo: 52,0.7,11,0.2,0,0,166
+patinho bovino: 200,0,33,7,3,0,60
+músculo bovino: 194,0,31,6.7,2.7,0,50
+filé de tilápia: 128,0,26,2.7,0.9,0,56
+salmão: 208,0,22,13,3,0,59
+iogurte grego natural sem açúcar: 97,4,9,5,3.2,0,36
+ricota: 150,3,11,10,6,0,84
+peito de peru/chester (sem excesso de sódio): 110,2,17,2.5,0.8,0,700
+acém bovino magro: 210,0,32,8.5,3.4,0,60
+coxão mole/duro: 210,0,32,8,3.2,0,50
+atum em água: 116,0,26,1,0.3,0,247
+sardinha em água ou azeite (escorrida): 208,0,25,11,1.5,0,307
+bacalhau: 105,0,23,0.9,0.2,0,250
+camarão: 99,0.2,24,0.3,0.1,0,500
+queijo cottage: 98,3.4,11,4.3,2.7,0,364
+leite integral: 61,4.8,3.2,3.3,1.9,0,43
+whey protein isolado/concentrado: 380,5,80,4,2.5,0,300
+lombo suíno: 200,0,30,8.5,3,0,60
+filé mignon suíno: 150,0,26,4,1.4,0,60
+peito de frango desfiado: 165,0,31,3.6,1,0,74
+lagarto bovino: 190,0,32,6,2.4,0,50
+alcatra/contrafilé magro (apara visível removida): 220,0,30,10,4,0,55
+merluza/pescada: 90,0,19,1.5,0.3,0,80
+tofu firme: 145,3,16,8.5,1.2,2,15
+edamame/soja cozida: 121,9.9,12,5.2,0.6,5.2,6
+iogurte natural integral sem açúcar: 61,4.7,3.5,3.3,2.1,0,46
+queijo minas frescal/ricota temperada: 240,3,16,18,11,0,400
+carne moída magra (patinho/acém): 210,0,28,10.5,4.3,0,70
+pernil suíno magro: 190,0,29,7.5,2.6,0,65
+sobrecoxa desossada sem pele: 180,0,25,8,2.2,0,90
+truta/salmão selvagem: 170,0,24,8,1.5,0,55
+cavala/arenque: 205,0,19,14,3.3,0,90
+tempeh: 192,7.6,20,11,2.2,5,9
+proteína texturizada de soja (PTS): 330,30,50,1,0.2,17,20
+kefir natural sem açúcar: 55,4.5,3.6,2,1.2,0,40
+queijo quark/cottage com baixo teor de gordura: 72,3,12,1,0.7,0,360
+albumina/proteína isolada do leite: 370,4,85,1.5,1,0,400
+abacate/guacamole (porção moderada): 160,8.5,2,14.7,2.1,6.7,7
+iogurte integral: 61,4.7,3.5,3.3,2.1,0,46
+queijos mais leves: 190,2,22,10,6,0,450
+gema de ovo dentro da refeição: 322,3.6,16,27,9.6,0,48
+azeite de oliva extravirgem: 884,0,0,100,14,0,2
+óleos: 884,0,0,100,15,0,0
+manteiga: 717,0.1,0.9,81,51,0,576
+banha: 902,0,0,100,39,0,0
+castanha de caju: 553,30,18,44,7.8,3.3,12
+nozes: 654,14,15,65,6,6.7,2
+amêndoas: 579,22,21,50,3.8,12.5,1
+amendoim/manteiga de amendoim: 590,20,25,50,10,6,200
+sementes: 550,20,20,45,6,10,10
+castanha-do-pará: 659,12,14,67,16,7.5,3
+semente de abóbora: 559,11,30,49,8.7,6,7
+semente de girassol: 584,20,21,51,4.5,8.6,9
+óleo de coco: 892,0,0,99,82,0,0
+avelã: 628,17,15,61,4.5,10,0
+macadâmia: 718,14,8,76,12,8.6,5
+pistache: 560,28,20,45,5.6,10,1
+tahine (pasta de gergelim): 595,21,17,54,7.5,9,115
+óleo de abacate: 884,0,0,100,12,0,0
+óleo de girassol/canola: 884,0,0,100,9,0,0
+banha suína: 902,0,0,100,39,0,0
+pasta de amendoim 100% (só amendoim): 588,20,25,50,10,6,17
+pasta de castanha/amêndoa integral: 614,19,21,56,5.5,10,7
+semente de gergelim: 573,23,18,50,7,12,11
+semente de papoula/cânhamo: 553,9,32,49,4.5,4,5
+azeite de oliva comum/refinado: 884,0,0,100,14,0,2
+creme de leite fresco (com moderação): 290,3,2,30,19,0,35
+óleo de gergelim torrado: 884,0,0,100,14,0,0
+bacon: 540,1.5,37,42,14,0,1700
+feijão carioca: 76,13.6,4.8,0.5,0.1,8.5,2
+feijão preto: 77,14,4.5,0.5,0.1,8.4,2
+lentilha: 116,20,9,0.4,0.1,7.9,2
+grão-de-bico: 164,27,8.9,2.6,0.3,7.6,7
+chia: 486,42,17,31,3.3,34,16
+linhaça: 534,29,18,42,3.7,27,30
+brócolis: 35,7,2.4,0.4,0.1,3.3,41
+couve-flor: 23,4.1,1.8,0.5,0.1,2.3,15
+repolho: 25,5.5,1.3,0.1,0,2,10
+couve-manteiga: 33,5.6,2.9,0.7,0.1,3.3,20
+cenoura crua ou cozida: 38,9,0.9,0.2,0,2.9,60
+abobrinha: 17,3.1,1.2,0.3,0.1,1,8
+berinjela: 25,6,1,0.2,0,3,2
+alcachofra/aspargos: 35,7,2.5,0.2,0,3.5,30
+quiabo: 33,7.5,1.9,0.2,0,3.2,7
+vagem: 31,7,1.8,0.2,0,2.7,6
+pepino com casca: 15,3.6,0.7,0.1,0,0.5,2
+pimentão: 26,6,1,0.3,0,2,3
+tomate: 18,3.9,0.9,0.2,0,1.2,5
+alface/rúcula/agrião: 15,2.5,1.5,0.2,0,1.5,20
+psyllium (fibra solúvel): 200,85,2,0.5,0.1,70,10
+farelo de trigo/aveia: 216,64,15,4,0.6,43,2
+couve-de-bruxelas: 36,7.1,2.6,0.5,0.1,2.6,21
+acelga: 20,4,1.9,0.2,0,2,210
+repolho roxo: 31,7,1.4,0.2,0,2.1,27
+cenoura baby: 35,8,0.6,0.1,0,2.9,78
+rabanete: 16,3.4,0.7,0.1,0,1.6,39
+aipo/salsão: 16,3,0.7,0.2,0,1.6,80
+farinha de linhaça dourada/marrom: 534,29,18,42,3.7,27,30
+farelo de arroz/aveia: 316,50,13,21,4,21,5
+`;
+const NUTRICAO_100G = Object.fromEntries(NUTRI_TXT.trim().split('\n').map((l) => { const i = l.lastIndexOf(':'); return [l.slice(0, i).trim(), l.slice(i + 1).split(',').map(Number)]; }));
+const NUTRI_PADRAO = {
+  'carboidratos:0': [380, 90, 1, 2, 1, 0.5, 50],
+  'carboidratos:1': [300, 58, 8, 4, 1, 2.5, 400],
+  'carboidratos:2': [110, 22, 4, 1, 0.2, 5, 10],
+  'proteinas:0': [180, 1, 26, 8, 3, 0, 120],
+  'gorduras:0': [190, 4, 10, 15, 7, 1, 150],
+  'gorduras:1': [650, 15, 15, 60, 12, 6, 20],
+  'fibras:0': [60, 10, 4, 1, 0.2, 6, 20]
+};
+function obterNutri(item, g, si) {
+  const v = NUTRICAO_100G[item];
+  return v && v.length === 7 && v.every((x) => !isNaN(x)) ? { v, generico: false } : { v: NUTRI_PADRAO[g.id + ':' + si], generico: true };
+}
+const NUTRI_LINHAS = [['Calorias', 'kcal', 0], ['Carboidratos', 'g', 1], ['Proteínas', 'g', 2], ['Gorduras totais', 'g', 3], ['Gordura saturada', 'g', 4], ['Fibras', 'g', 5], ['Sódio', 'mg', 6]];
+const fmtN = (v, k) => (k === 0 ? Math.round(v) : Math.round(v * 10) / 10);
+
+function NutriBloco({ n, generico, gramas, setGramas }) {
+  const f = gramas / 100;
+  return (
+    <div className='rounded-xl border border-slate-200 p-3 dark:border-slate-700'>
+      <div className='flex items-center justify-between gap-2'>
+        <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>Nutrição estimada</h4>
+        <label className='flex items-center gap-1 text-sm font-semibold'>
+          <input type='number' min='1' value={gramas} onChange={(e) => setGramas(Math.max(1, parseFloat(e.target.value) || 1))} className='w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-sm dark:border-slate-700 dark:bg-slate-900' /> g
+        </label>
+      </div>
+      <div className='mt-2 flex gap-2'>
+        {[50, 100, 150, 200].map((x) => <button key={x} onClick={() => setGramas(x)} className={'rounded-full border px-3 py-1 text-xs font-semibold ' + (gramas === x ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 dark:border-slate-700')}>{x} g</button>)}
+      </div>
+      <div className='mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-sm'>
+        {NUTRI_LINHAS.map(([nome, un, k]) => (
+          <div key={nome} className='flex justify-between border-b border-slate-100 py-1 dark:border-slate-800'><span>{nome}</span><b>{fmtN(n[k] * f, k)} {un}</b></div>
+        ))}
+      </div>
+      <p className='mt-2 text-xs text-slate-500 dark:text-slate-400'>Valores médios estimados por {gramas} g (como costuma ser consumido); variam com marca e preparo.{generico ? ' Este alimento usa a estimativa genérica do grupo.' : ''}</p>
+    </div>
+  );
+}
+
+function FichaNoModal({ ficha, onBack, onClose }) {
+  return (
+    <div className='fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center' onClick={onClose}>
+      <div role='dialog' aria-modal='true' className='max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900' onClick={(e) => e.stopPropagation()}>
+        <div className='flex items-center justify-between gap-3'>
+          <button onClick={onBack} className='rounded-full border border-slate-300 px-3 py-1 text-sm dark:border-slate-700'>← Voltar ao alimento</button>
+          <button onClick={onClose} aria-label='Fechar' className='rounded-full border border-slate-300 px-3 py-1 text-sm dark:border-slate-700'>✕</button>
+        </div>
+        <h3 className='mt-3 text-lg font-bold'>{ficha.nome}</h3>
+        <p className='text-sm text-slate-500 dark:text-slate-400'>{ficha.categoria}</p>
+        <div className='mt-2'><NivelChip item={ficha} /></div>
+        <div className='mt-4 space-y-4'>
+          <Secao titulo='O que é / Papel no corpo' texto={ficha.papel} />
+          <Secao titulo='Por que consumir / O que a falta causa' texto={ficha.porque} />
+          <Secao titulo='Riscos do excesso / Por que moderar' texto={ficha.riscos} />
+          <Secao titulo='Onde se esconde / Nomes nos rótulos' texto={ficha.rotulos} />
+          <div className='rounded-xl bg-indigo-50 p-3 dark:bg-indigo-950/40'>
+            <Secao titulo='Contexto prático (Exercício vs. Sedentarismo)' texto={ficha.contexto} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ModalAlimento({ sel, onClose }) {
+  const [fichaId, setFichaId] = useState(null);
+  const [gramas, setGramas] = useState(100);
+  const ficha = fichaId ? FICHAS.find((f) => f.id === fichaId) : null;
+  const tagsLista = TAGS_ALIMENTO[sel.item] || TAGS_PADRAO[sel.g.id + ':' + sel.si] || [];
+  if (ficha) return <FichaNoModal ficha={ficha} onBack={() => setFichaId(null)} onClose={onClose} />;
+  const esp = ASSOCIACOES[sel.item];
+  const info = esp || ASSOCIACAO_PADRAO[sel.g.id + ':' + sel.si];
+  const nome = sel.item.charAt(0).toUpperCase() + sel.item.slice(1);
+  const grupo = sel.g.nome + (sel.sub ? ': ' + sel.sub : '');
+  return (
+    <div className='fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center' onClick={onClose}>
+      <div role='dialog' aria-modal='true' className='max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900' onClick={(e) => e.stopPropagation()}>
+        <div className='flex items-start justify-between gap-3'>
+          <div>
+            <div className='flex flex-wrap items-center gap-2'><h3 className='text-lg font-bold'>{nome}</h3>{tagsLista.map((t) => { const f = FICHAS.find((x) => x.id === t); return f ? <button key={t} onClick={() => setFichaId(t)} className='rounded-full bg-indigo-100 px-2 py-0.5 text-xs font-semibold text-indigo-800 hover:opacity-80 dark:bg-indigo-900/50 dark:text-indigo-200'>{f.nome.replace(/\s*\(.*\)/, '')}</button> : <span key={t} className='rounded-full bg-slate-200 px-2 py-0.5 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-200'>{t}</span>; })}</div>
+            <p className='text-sm text-slate-500 dark:text-slate-400'>{grupo}</p>
+          </div>
+          <button onClick={onClose} aria-label='Fechar' className='rounded-full border border-slate-300 px-3 py-1 text-sm dark:border-slate-700'>✕</button>
+        </div>
+        {info && (
+          <div className='mt-4 space-y-3'>
+            <div className='rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/30'>
+              <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>Com o que associar</h4>
+              <p className='mt-1 text-sm leading-relaxed'>{info.associar}</p>
+            </div>
+            <div className='rounded-xl bg-slate-100 p-3 dark:bg-slate-800'>
+              <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>O motivo</h4>
+              <p className='mt-1 text-sm leading-relaxed'>{info.motivo}</p>
+            </div>
+            {(() => { const nu = obterNutri(sel.item, sel.g, sel.si); return <NutriBloco n={nu.v} generico={nu.generico} gramas={gramas} setGramas={setGramas} />; })()}
+            <p className='text-xs text-slate-500 dark:text-slate-400'>{esp ? 'Associação específica deste alimento.' : 'Associação padrão deste grupo/subgrupo.'}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Grupos({ filtro, setFiltro }) {
+  const total = new Set(GRUPOS.flatMap((g) => g.subgrupos.flatMap((s) => s.itens))).size;
+  const [sel, setSel] = useState(null);
+  useEffect(() => {
+    const h = (e) => { if (e.key === 'Escape') setSel(null); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  return (
+    <div className='space-y-4'>
+      <p className='text-sm text-slate-600 dark:text-slate-400'>O que cada grupo faz no corpo e exemplos do dia a dia para conferir o que está no seu prato. Alguns alimentos aparecem em mais de um grupo (ex.: feijão). {total} alimentos cadastrados (meta: 200).</p>
+      {sel && <ModalAlimento sel={sel} onClose={() => setSel(null)} />}
+      <div className='flex gap-2 overflow-x-auto pb-1'>
+        {[['', 'Todos'], ...GRUPOS.map((g) => [g.id, g.nome])].map(([id, nome]) => (
+          <button key={id} onClick={() => setFiltro(id || null)} className={'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold ' + ((filtro || '') === id ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900')}>{nome}</button>
+        ))}
+      </div>
+      {GRUPOS.filter((g) => !filtro || g.id === filtro).map((g) => (
+        <section key={g.id} className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+          <h3 className='flex items-center gap-2 text-lg font-bold'><span>{g.icone}</span>{g.nome}</h3>
+          <p className='mt-1 text-sm text-slate-600 dark:text-slate-400'>{g.papel}</p>
+          {g.explicacao && <p className='mt-2 rounded-lg bg-slate-100 p-3 text-sm dark:bg-slate-800'>{g.explicacao}</p>}
+          <div className='mt-3 space-y-3'>
+            {g.subgrupos.map((s, i) => (
+              <div key={i}>
+                {s.nome && <h4 className='mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>{s.nome}</h4>}
+                {s.nota && <p className='mb-2 text-sm'>{s.nota}</p>}
+                <div className='flex flex-wrap gap-2'>
+                  {s.itens.map((it) => <button key={it} onClick={() => setSel({ item: it, g, si: i, sub: s.nome })} className={'cursor-pointer rounded-full px-3 py-1 text-sm font-medium transition hover:opacity-80 ' + g.cor}>{it}</button>)}
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+function Rotulos() {
+  const [sub, setSub] = useState('ingredientes');
+  const [marcados, setMarcados] = useState([]);
+  const subs = [['ingredientes', '1. Ingredientes'], ['tabela', '2. Tabela nutricional'], ['armadilhas', '3. Armadilhas'], ['checklist', '4. Checklist 30s']];
+  const toggle = (i) => setMarcados(marcados.includes(i) ? marcados.filter((x) => x !== i) : [...marcados, i]);
+  const titulos = { ingredientes: 'Lista de Ingredientes — A Verdade do Produto', tabela: 'Tabela Nutricional — Porção Real vs. Porção Declarada', armadilhas: 'Armadilhas Comuns de Embalagem (“O que o rótulo não conta”)', checklist: 'Checklist rápido de 30 segundos antes de comprar' };
+  const total = ROTULOS.checklist.length;
+  return (
+    <div>
+      <div className='mb-4 flex gap-2 overflow-x-auto pb-1'>
+        {subs.map(([k, l]) => (
+          <button key={k} onClick={() => setSub(k)} className={'whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold ' + (sub === k ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900')}>{l}</button>
+        ))}
+      </div>
+      <h2 className='mb-3 text-lg font-bold'>{titulos[sub]}</h2>
+      {sub !== 'checklist' ? (
+        <div className='space-y-3'>
+          {ROTULOS[sub].map((c, i) => <CardR key={i} titulo={c.titulo} texto={c.texto} />)}
+          {sub === 'tabela' && <CalcPorcao />}
+        </div>
+      ) : (
+        <div className='space-y-3'>
+          {ROTULOS.checklist.map((c, i) => (
+            <button key={i} onClick={() => toggle(i)} className={'flex w-full items-start gap-3 rounded-xl border p-4 text-left ' + (marcados.includes(i) ? 'border-emerald-400 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30' : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900')}>
+              <span className={'mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border text-sm ' + (marcados.includes(i) ? 'border-emerald-500 bg-emerald-500 text-white' : 'border-slate-400')}>{marcados.includes(i) ? '✓' : ''}</span>
+              <span><span className='block font-bold'>{c.titulo}</span><span className='text-sm'>{c.texto}</span></span>
+            </button>
+          ))}
+          <p className='text-center text-sm font-semibold'>{marcados.length} de {total} passos feitos{marcados.length === total ? ' — pode decidir com segurança.' : ''}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* Aba Bebidas: para adicionar exemplos, inclua textos em 'exemplos'. Para novas explicações, inclua {rotulo, texto} em 'blocos'. Para nova categoria, copie um objeto. */
+const BEBIDAS = [
+  {
+    id: 'acucar', icone: '🥤', titulo: 'Muito açúcar / Calorias líquidas', nivel: 'Evitar como rotina', cor: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+    exemplos: ['refrigerante comum', 'suco de caixinha/néctar', 'chá gelado adoçado', 'energético açucarado', 'café pronto adoçado'],
+    blocos: [{ rotulo: 'Por que pesa', texto: 'Entram rápido sem exigir mastigação nem gerar a mesma saciedade de comida sólida, facilitando excesso calórico e picos de glicose.' }]
+  },
+  {
+    id: 'diet-light-zero', icone: '🏷️', titulo: 'Diet vs. Light vs. Zero', nivel: 'Leia o rótulo', cor: 'bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300',
+    exemplos: [],
+    blocos: [
+      { rotulo: 'Diet', texto: 'Isento de algum nutriente específico (normalmente açúcar, para restrições como diabetes), mas não significa necessariamente pouca caloria (um chocolate diet pode ter mais gordura e calorias iguais ou maiores que o comum).' },
+      { rotulo: 'Light', texto: 'Redução de pelo menos 25% em algum ingrediente/nutriente (ex.: calorias, açúcar ou sódio) comparado à versão tradicional — ainda pode ter bastante açúcar ou caloria.' },
+      { rotulo: 'Zero', texto: 'Ausência do nutriente anunciado (ex.: zero açúcar, geralmente usando adoçantes).' }
+    ],
+    dica: 'Em refrigerantes/bebidas zero, o impacto calórico cai praticamente a zero, mas vale sempre conferir a lista de ingredientes e a tolerância individual a adoçantes.'
+  },
+  {
+    id: 'alcoolicas', icone: '🍺', titulo: 'Alcoólicas', nivel: 'Evitar ao máximo', cor: 'bg-red-100 text-red-800 dark:bg-red-900/50 dark:text-red-300',
+    exemplos: ['cerveja', 'vinho', 'destilados', 'drinks prontos'],
+    blocos: [{ rotulo: 'Por que pesa', texto: 'Além das calorias do próprio álcool (~7 kcal/g) e do açúcar de misturas/xaropes, o fígado prioriza metabolizar o etanol — o que atrapalha a recuperação muscular, a qualidade do sono e a oxidação de gorduras quando consumido com frequência ou em excesso.' }]
+  },
+  {
+    id: 'naturais', icone: '🥥', titulo: 'Naturais', nivel: 'Boas, com atenção', cor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+    exemplos: ['suco natural integral', 'água de coco', 'leite', 'vitaminas'],
+    blocos: [
+      { rotulo: 'Vantagem', texto: 'Têm nutrientes melhores que bebidas ultraprocessadas.' },
+      { rotulo: 'Suco natural integral', texto: 'Continua concentrando o açúcar de várias frutas sem a fibra inteira (gerando menos saciedade que comer a fruta).' },
+      { rotulo: 'Água de coco', texto: 'Ajuda na hidratação/eletrólitos, mas também tem calorias/carboidratos que entram na conta do dia.' }
+    ]
+  },
+  {
+    id: 'agua', icone: '💧', titulo: 'Água, Água com Gás e Água Saborizada', nivel: 'Base da hidratação', cor: 'bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-300',
+    exemplos: ['água pura', 'água com gás natural', 'água saborizada'],
+    blocos: [
+      { rotulo: 'Base ideal da hidratação', texto: 'Água pura e água com gás natural têm zero calorias e zero açúcar.' },
+      { rotulo: 'Água saborizada', texto: 'Pede atenção no rótulo: algumas são apenas água + aroma natural (ou rodela de fruta/limão), enquanto outras têm açúcar ou adoçantes escondidos e viram quase um refrigerante leve.' }
+    ]
+  },
+  {
+    id: 'cafe-cha', icone: '☕', titulo: 'Café e Chás sem açúcar', nivel: 'Ótimos na rotina', cor: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-300',
+    exemplos: ['café', 'chás sem açúcar'],
+    blocos: [{ rotulo: 'Na rotina', texto: 'Praticamente zero calorias e ótimos para a rotina, desde que se controle a adição de açúcar/leite condensado/caldas e o horário da cafeína para não prejudicar o sono.' }]
+  }
+];
+
+function Bebidas() {
+  return (
+    <div className='space-y-4'>
+      {BEBIDAS.map((b) => (
+        <section key={b.id} className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+          <h3 className='flex items-center gap-2 text-lg font-bold'><span>{b.icone}</span>{b.titulo}</h3>
+          <span className={'mt-2 inline-block rounded-full px-2.5 py-1 text-xs font-semibold ' + b.cor}>{b.nivel}</span>
+          {b.exemplos && b.exemplos.length > 0 && (
+            <div className='mt-3 flex flex-wrap gap-2'>
+              {b.exemplos.map((e) => <span key={e} className='rounded-full bg-slate-100 px-3 py-1 text-sm font-medium dark:bg-slate-800'>{e}</span>)}
+            </div>
+          )}
+          <div className='mt-3 space-y-2'>
+            {b.blocos.map((x, i) => (
+              <p key={i} className='text-sm leading-relaxed'><b>{x.rotulo}:</b> {x.texto}</p>
+            ))}
+          </div>
+          {b.dica && <p className='mt-3 rounded-lg bg-emerald-50 p-3 text-sm dark:bg-emerald-950/30'><b>Dica prática:</b> {b.dica}</p>}
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* Aba Exames de Rotina: edite os textos ou copie um objeto para novo exame. 'eleva' e 'ajuda' são listas; 'atencao' é opcional. */
+const EXAMES_NOTA = 'O objetivo é melhorar a saúde de forma contínua, não “passar no exame”. Interprete sempre os resultados com um médico: não tente maquiar o exame de véspera nem suplementar por conta própria.';
+const EXAMES = [
+  {
+    id: 'hemograma', icone: '🩸', titulo: 'Hemograma',
+    indica: 'Panorama das células do sangue: hemácias e hemoglobina (transporte de oxigênio, ligadas à anemia), leucócitos (defesa, infecção e inflamação) e plaquetas (coagulação).',
+    elevaRotulo: 'O que costuma alterar',
+    eleva: ['Desidratação: concentra o sangue e pode elevar hemoglobina/hematócrito', 'Infecções e inflamação: elevam leucócitos', 'Treino intenso recente: pode alterar leucócitos temporariamente', 'Falta de ferro, B12 ou folato: reduz hemoglobina ou muda o tamanho das hemácias', 'Álcool em excesso: pode alterar o tamanho das hemácias e as plaquetas'],
+    ajuda: ['Hidratação adequada no dia a dia', 'Alimentação com ferro (carnes, feijões com vitamina C), B12 e folato', 'Reduzir álcool', 'Informar treino recente, jejum, remédios e suplementos ao laboratório e ao médico']
+  },
+  {
+    id: 'glicemia', icone: '🍬', titulo: 'Glicemia e HbA1c',
+    indica: 'Glicemia é o açúcar no sangue no momento da coleta (em geral em jejum). A HbA1c mostra a média aproximada dos últimos 2 a 3 meses, por isso não muda de um dia para o outro.',
+    eleva: ['Açúcar adicionado, refinados e bebidas açucaradas com frequência', 'Sedentarismo e acúmulo de gordura abdominal', 'Sono ruim e estresse', 'Treino intenso, doença ou estresse recentes: podem elevar a glicemia pontualmente', 'Álcool: pode causar oscilações da glicemia', 'Alguns medicamentos'],
+    ajuda: ['Fibras, proteína e carboidratos de absorção mais lenta nas refeições', 'Atividade física regular: melhora a sensibilidade à insulina', 'Sono regular e manejo do estresse', 'Manter um peso saudável']
+  },
+  {
+    id: 'triglicerides', icone: '🧈', titulo: 'Triglicerídeos',
+    indica: 'Gordura circulante no sangue, ligada ao excesso de calorias e ao risco cardiometabólico. Valores muito altos também podem causar pancreatite.',
+    eleva: ['Álcool: efeito forte, mesmo em quantidades moderadas e frequentes', 'Açúcar adicionado e bebidas açucaradas', 'Refinados e excesso de calorias', 'Sedentarismo', 'Refeição gordurosa recente ou jejum incorreto antes da coleta', 'Alguns medicamentos'],
+    ajuda: ['Reduzir álcool e açúcar', 'Mais fibras e menos ultraprocessados', 'Gorduras insaturadas e peixes no lugar das saturadas', 'Exercício regular', 'Perda de gordura corporal quando houver excesso']
+  },
+  {
+    id: 'colesterol', icone: '❤️', titulo: 'LDL e HDL (colesterol)',
+    indica: 'LDL (“ruim”) leva colesterol aos tecidos e, em excesso, favorece placas nas artérias. HDL (“bom”) ajuda a retirar colesterol da circulação.',
+    elevaRotulo: 'O que costuma elevar o LDL ou baixar o HDL',
+    eleva: ['Gordura saturada em excesso (embutidos, queijos gordos, carnes gordurosas)', 'Gordura trans industrial', 'Ultraprocessados', 'Sedentarismo e excesso de peso', 'Genética: em alguns casos a dieta sozinha não basta'],
+    ajuda: ['Trocar saturada por insaturadas (azeite, abacate, oleaginosas, peixes)', 'Fibras solúveis (aveia, feijões, frutas)', 'Evitar gordura trans', 'Exercício regular: tende a melhorar o HDL', 'Não usar álcool como estratégia para elevar o HDL']
+  },
+  {
+    id: 'rins', icone: '🧪', titulo: 'Creatinina e Ureia',
+    indica: 'Ajudam a avaliar a função dos rins. A creatinina vem do músculo e a ureia vem do metabolismo da proteína.',
+    eleva: ['Desidratação: pode elevar as duas', 'Treino intenso recente e maior massa muscular: podem elevar a creatinina', 'Suplemento de creatina: pode elevar a creatinina sem que haja lesão renal', 'Refeição muito rica em proteína/carne antes da coleta: pode elevar a ureia', 'Pressão alta e glicemia mal controladas ao longo do tempo', 'Uso frequente de anti-inflamatórios'],
+    ajuda: ['Hidratação adequada', 'Controlar pressão arterial e glicemia', 'Evitar anti-inflamatórios sem orientação', 'Informar ao médico se usa creatina, suplementos ou dieta muito proteica'],
+    atencao: 'Em pessoas com rins saudáveis, ingestões altas de proteína costumam ser bem toleradas; o cuidado maior é para quem já tem doença renal.'
+  },
+  {
+    id: 'figado', icone: '🫀', titulo: 'ALT e AST',
+    indica: 'Enzimas ligadas ao fígado. A ALT é mais específica do fígado; a AST também aparece no músculo e no coração.',
+    eleva: ['Álcool', 'Gordura no fígado (esteatose), ligada a excesso de calorias, açúcar e sedentarismo', 'Treino intenso recente: dano muscular pode elevar AST e até ALT', 'Alguns medicamentos e suplementos', 'Hepatites e outras doenças do fígado'],
+    ajuda: ['Reduzir álcool', 'Menos açúcar adicionado e ultraprocessados', 'Perda gradual de gordura corporal quando houver excesso', 'Exercício regular', 'Evitar automedicação e suplementos sem orientação']
+  },
+  {
+    id: 'ferro-b12-d', icone: '🌞', titulo: 'Ferro/Ferritina, B12 e Vitamina D',
+    indica: 'Ferro e ferritina mostram transporte e estoque de ferro. A B12 participa da formação das células do sangue e do sistema nervoso. A vitamina D atua em ossos, músculos e imunidade.',
+    elevaRotulo: 'O que costuma alterar',
+    eleva: ['Ferritina sobe com inflamação, infecção e álcool, e pode não refletir o estoque real', 'Ferro baixo: dieta pobre em ferro, perdas de sangue (como menstruação) e treino muito intenso', 'B12 baixa: dieta sem produtos animais, problemas de absorção e alguns medicamentos', 'Vitamina D baixa: pouca exposição ao sol'],
+    ajuda: ['Ferro: carnes e feijões com fonte de vitamina C; café e chá junto das refeições reduzem a absorção', 'B12: carnes, ovos e laticínios', 'Vitamina D: exposição moderada ao sol e alimentos como peixes gordurosos e ovos'],
+    atencao: 'Ferro e vitamina D em excesso também fazem mal. Suplemente apenas com indicação e dose definidas pelo médico.'
+  }
+];
+
+function Exames() {
+  return (
+    <div className='space-y-4'>
+      <p className='rounded-xl bg-amber-50 p-3 text-sm dark:bg-amber-950/30'><b>Importante:</b> {EXAMES_NOTA}</p>
+      {EXAMES.map((e) => (
+        <section key={e.id} className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+          <h3 className='flex items-center gap-2 text-lg font-bold'><span>{e.icone}</span>{e.titulo}</h3>
+          <div className='mt-3 space-y-3'>
+            <div>
+              <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>O que indica</h4>
+              <p className='mt-1 text-sm leading-relaxed'>{e.indica}</p>
+            </div>
+            <div className='rounded-xl bg-red-50 p-3 dark:bg-red-950/20'>
+              <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>{e.elevaRotulo || 'O que costuma elevar'}</h4>
+              <ul className='mt-1 list-disc space-y-1 pl-5 text-sm'>{e.eleva.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            </div>
+            <div className='rounded-xl bg-emerald-50 p-3 dark:bg-emerald-950/20'>
+              <h4 className='text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>O que ajuda a reduzir / equilibrar</h4>
+              <ul className='mt-1 list-disc space-y-1 pl-5 text-sm'>{e.ajuda.map((x, i) => <li key={i}>{x}</li>)}</ul>
+            </div>
+            {e.atencao && <p className='text-sm'><b>Atenção:</b> {e.atencao}</p>}
+            <p className='rounded-lg bg-amber-50 p-3 text-xs dark:bg-amber-950/30'><b>Segurança:</b> {EXAMES_NOTA}</p>
+          </div>
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/* Calculadora de Receitas. AJUSTE_OLEO: gramas de óleo adicionadas por 100 g de ingredientes (exceto os do grupo Gorduras). OLEO_100G: nutrição do óleo (mesma ordem de NUTRI_LINHAS). */
+const METODOS = ['Cru', 'Cozido/Vapor', 'Grelhado', 'Assado', 'Air Fryer', 'Refogado', 'Frito por imersão'];
+const AJUSTE_OLEO = { 'Refogado': 5, 'Frito por imersão': 10 };
+const OLEO_100G = [884, 0, 0, 100, 15, 0, 0];
+
+function Receitas() {
+  const [busca, setBusca] = useState('');
+  const [ings, setIngs] = useState([]);
+  const [porcoes, setPorcoes] = useState(1);
+  const [metodo, setMetodo] = useState('Cru');
+  const indice = useMemo(() => GRUPOS.flatMap((g) => g.subgrupos.flatMap((s, si) => s.itens.map((it) => ({ item: it, g, si })))), []);
+  const t = busca.trim();
+  const res = useMemo(() => (t ? indice.filter((x) => norm(x.item).includes(norm(t))).slice(0, 8) : []), [t, indice]);
+  const add = (x) => { setIngs([...ings, { ...x, id: Date.now() + Math.random(), gramas: 100 }]); setBusca(''); };
+  const setG = (id, v) => setIngs(ings.map((i) => (i.id === id ? { ...i, gramas: Math.max(0, parseFloat(v) || 0) } : i)));
+  const base = ings.reduce((acc, i) => { const n = obterNutri(i.item, i.g, i.si).v; return acc.map((a, k) => a + n[k] * i.gramas / 100); }, [0, 0, 0, 0, 0, 0, 0]);
+  const pesoTotal = ings.reduce((a, i) => a + i.gramas, 0);
+  const pesoBase = ings.filter((i) => i.g.id !== 'gorduras').reduce((a, i) => a + i.gramas, 0);
+  const oleoG = (AJUSTE_OLEO[metodo] || 0) * pesoBase / 100;
+  const total = base.map((a, k) => a + OLEO_100G[k] * oleoG / 100);
+  const p = Math.max(1, porcoes);
+  return (
+    <div className='space-y-4'>
+      <div className='relative'>
+        <input type='search' value={busca} onChange={(e) => setBusca(e.target.value)} placeholder='Buscar ingrediente para adicionar' className='w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900' />
+        {res.length > 0 && (
+          <div className='mt-2 space-y-1 rounded-xl border border-slate-200 bg-white p-2 dark:border-slate-700 dark:bg-slate-900'>
+            {res.map((x) => <button key={x.g.id + x.si + x.item} onClick={() => add(x)} className='flex w-full items-center justify-between gap-2 rounded-lg px-2 py-2 text-left text-sm hover:bg-slate-100 dark:hover:bg-slate-800'><span>{x.item}</span><span className='text-xs font-bold text-indigo-600'>+ adicionar</span></button>)}
+          </div>
+        )}
+      </div>
+      <section className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+        <h3 className='font-bold'>Ingredientes</h3>
+        {ings.length === 0 && <p className='mt-2 text-sm text-slate-500'>Busque e adicione ingredientes acima. A quantidade padrão é 100 g.</p>}
+        <div className='mt-2 space-y-2'>
+          {ings.map((i) => (
+            <div key={i.id} className='flex items-center gap-2'>
+              <span className='flex-1 text-sm'>{i.item}</span>
+              <input type='number' min='0' value={i.gramas} onChange={(e) => setG(i.id, e.target.value)} className='w-20 rounded-lg border border-slate-300 bg-white px-2 py-1 text-right text-sm dark:border-slate-700 dark:bg-slate-900' />
+              <span className='text-sm'>g</span>
+              <button onClick={() => setIngs(ings.filter((x) => x.id !== i.id))} aria-label='Remover' className='rounded-full border border-slate-300 px-2 text-sm dark:border-slate-700'>✕</button>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className='rounded-2xl border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900'>
+        <h3 className='font-bold'>Porções</h3>
+        <div className='mt-2 flex items-center gap-3'>
+          <button onClick={() => setPorcoes(Math.max(1, p - 1))} className='h-9 w-9 rounded-full border border-slate-300 text-lg dark:border-slate-700'>−</button>
+          <input type='number' min='1' value={porcoes} onChange={(e) => setPorcoes(Math.max(1, parseFloat(e.target.value) || 1))} className='w-16 rounded-lg border border-slate-300 bg-white px-2 py-1 text-center dark:border-slate-700 dark:bg-slate-900' />
+          <button onClick={() => setPorcoes(p + 1)} className='h-9 w-9 rounded-full border border-slate-300 text-lg dark:border-slate-700'>+</button>
+        </div>
+        <h3 className='mt-4 font-bold'>Método de preparo</h3>
+        <div className='mt-2 flex flex-wrap gap-2'>
+          {METODOS.map((m) => <button key={m} onClick={() => setMetodo(m)} className={'rounded-full border px-3 py-1.5 text-xs font-semibold ' + (metodo === m ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900')}>{m}</button>)}
+        </div>
+        {AJUSTE_OLEO[metodo] ? (
+          <p className='mt-3 rounded-lg bg-amber-50 p-3 text-sm dark:bg-amber-950/30'><b>Ajuste:</b> {metodo} soma cerca de {AJUSTE_OLEO[metodo]} g de óleo por 100 g de ingredientes (exceto gorduras já listadas). Nesta receita: +{Math.round(oleoG * 10) / 10} g de óleo (+{Math.round(OLEO_100G[0] * oleoG / 100)} kcal).</p>
+        ) : null}
+        <p className='mt-3 text-xs text-slate-500 dark:text-slate-400'>Assar, grelhar e air fryer concentram nutrientes por perda de água (o peso final diminui), mas não adicionam calorias sozinhos. Só Refogado e Frito por imersão recebem ajuste de óleo, e é uma estimativa.</p>
+      </section>
+      <section className='rounded-2xl border border-indigo-200 bg-indigo-50 p-4 dark:border-indigo-900 dark:bg-indigo-950/30'>
+        <h3 className='font-bold'>Resumo nutricional</h3>
+        <p className='text-xs text-slate-500 dark:text-slate-400'>{ings.length} ingrediente(s) · {Math.round(pesoTotal + oleoG)} g · {p} porção(ões)</p>
+        <div className='mt-3 grid grid-cols-3 gap-x-2 text-sm'>
+          <span></span><span className='text-right text-xs font-bold uppercase text-slate-500'>Por porção</span><span className='text-right text-xs font-bold uppercase text-slate-500'>Receita toda</span>
+          {NUTRI_LINHAS.map(([nome, un, k]) => (
+            <React.Fragment key={nome}>
+              <span className='border-b border-indigo-100 py-1.5 dark:border-indigo-900'>{nome}</span>
+              <b className='border-b border-indigo-100 py-1.5 text-right dark:border-indigo-900'>{fmtN(total[k] / p, k)} {un}</b>
+              <span className='border-b border-indigo-100 py-1.5 text-right dark:border-indigo-900'>{fmtN(total[k], k)} {un}</span>
+            </React.Fragment>
+          ))}
+        </div>
+        <p className='mt-3 text-xs text-slate-500 dark:text-slate-400'>Valores médios estimados; variam com marca e preparo.</p>
+      </section>
+    </div>
+  );
+}
+
+function Inicio({ ir }) {
+  const [q, setQ] = useState('');
+  const [sel, setSel] = useState(null);
+  useEffect(() => {
+    const h = (e) => { if (e.key === 'Escape') setSel(null); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, []);
+  const indice = useMemo(() => GRUPOS.flatMap((g) => g.subgrupos.flatMap((s, si) => s.itens.map((it) => ({ item: it, g, si, sub: s.nome })))), []);
+  const termo = q.trim();
+  const res = useMemo(() => (termo ? indice.filter((x) => norm(x.item).includes(norm(termo))) : []), [termo, indice]);
+  const grupos = [['carboidratos', '🍞', 'Carboidratos'], ['proteinas', '🍗', 'Proteínas'], ['fibras', '🥦', 'Fibras'], ['gorduras', '🥑', 'Gorduras']];
+  const secoes = [['fichas', '📋', 'Fichas'], ['bebidas', '🥤', 'Bebidas'], ['exames', '🩺', 'Exames de Rotina'], ['rotulos', '🏷️', 'Rótulos e Ingredientes'], ['receitas', '🧮', 'Calculadora de Receitas']];
+  const btn = 'flex flex-col items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white p-4 text-center text-sm font-bold shadow-sm active:scale-95 dark:border-slate-800 dark:bg-slate-900';
+  return (
+    <div className='space-y-4'>
+      <p className='rounded-2xl bg-indigo-50 p-4 text-sm leading-relaxed dark:bg-indigo-950/40'>Este app ajuda a entender grupos alimentares, velocidade de absorção, saciedade e como associar alimentos no dia a dia, sem regras engessadas de dieta.</p>
+      <div className='relative'>
+        <input type='search' value={q} onChange={(e) => setQ(e.target.value)} placeholder='Buscar alimento (ex.: arroz, bacon, aveia)' className='w-full rounded-xl border border-slate-300 bg-white px-4 py-3 pr-24 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900' />
+        {q && <button onClick={() => setQ('')} className='absolute right-2 top-1/2 -translate-y-1/2 rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold dark:bg-slate-700'>Limpar</button>}
+      </div>
+      {termo ? (
+        <div className='space-y-2'>
+          <p className='text-xs text-slate-500 dark:text-slate-400'>{res.length} resultado(s)</p>
+          {res.map((x) => (
+            <button key={x.g.id + x.si + x.item} onClick={() => setSel(x)} className='flex w-full items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3 text-left dark:border-slate-800 dark:bg-slate-900'>
+              <span className='font-semibold'>{x.item}</span>
+              <span className={'shrink-0 rounded-full px-2 py-0.5 text-xs font-semibold ' + x.g.cor}>{x.g.nome}</span>
+            </button>
+          ))}
+          {res.length === 0 && <p className='py-6 text-center text-sm text-slate-500'>Nenhum alimento encontrado.</p>}
+        </div>
+      ) : (
+        <div className='space-y-4'>
+          <div>
+            <h2 className='mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>Grupos alimentares</h2>
+            <div className='grid grid-cols-2 gap-3'>
+              {grupos.map(([id, ic, nome]) => <button key={id} onClick={() => ir('grupos', id)} className={btn}><span className='text-3xl'>{ic}</span>{nome}</button>)}
+            </div>
+          </div>
+          <div>
+            <h2 className='mb-2 text-xs font-bold uppercase tracking-wide text-slate-500 dark:text-slate-400'>Mais seções</h2>
+            <div className='grid grid-cols-2 gap-3'>
+              {secoes.map(([id, ic, nome]) => <button key={id} onClick={() => ir(id)} className={btn}><span className='text-3xl'>{ic}</span>{nome}</button>)}
+            </div>
+          </div>
+        </div>
+      )}
+      {sel && <ModalAlimento sel={sel} onClose={() => setSel(null)} />}
+    </div>
+  );
+}
+
+function App() {
+  const [dark, setDark] = useState(() => window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+  const [aba, setAba] = useState("inicio");
+  const [grupoFiltro, setGrupoFiltro] = useState(null);
+  const irPara = (destino, grupo) => { setGrupoFiltro(grupo || null); setAba(destino); window.scrollTo(0, 0); };
+  const [busca, setBusca] = useState("");
+  const [cat, setCat] = useState("Todos");
+  const [aberta, setAberta] = useState(null);
+
+  useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
+
+  const lista = useMemo(() => {
+    const q = norm(busca.trim());
+    return FICHAS.filter((f) => {
+      if (cat !== "Todos" && f.categoria !== cat) return false;
+      if (!q) return true;
+      return norm([f.nome, f.categoria, f.nivel, f.papel, f.porque, f.riscos, f.rotulos, f.contexto].join(" ")).includes(q);
+    });
+  }, [busca, cat]);
+
+  const tabCls = (a) => "flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition " + (aba === a ? "bg-indigo-600 text-white" : "text-slate-600 hover:bg-slate-200 dark:text-slate-300 dark:hover:bg-slate-800");
+
+  return (
+    <div className="mx-auto max-w-3xl px-4 py-5">
+      <header className="mb-4 flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-extrabold">Dinâmica do Corpo</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">Alimentação e exercício: causa e efeito</p>
+        </div>
+        <button onClick={() => setDark(!dark)} className="rounded-full border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-700" aria-label="Alternar tema">{dark ? "☀️ Claro" : "🌙 Escuro"}</button>
+      </header>
+
+      <nav className="mb-4 flex gap-1 overflow-x-auto rounded-xl bg-slate-100 p-1 dark:bg-slate-900">
+        <button className={tabCls("inicio")} onClick={() => setAba("inicio")}>Início</button>
+        <button className={tabCls("fichas")} onClick={() => setAba("fichas")}>Fichas</button>
+        <button className={tabCls("rotulos")} onClick={() => setAba("rotulos")}>Rótulos e Ingredientes</button>
+        <button className={tabCls("grupos")} onClick={() => setAba("grupos")}>Grupos e Listas</button>
+        <button className={tabCls("bebidas")} onClick={() => setAba("bebidas")}>Bebidas</button>
+        <button className={tabCls("exames")} onClick={() => setAba("exames")}>Exames de Rotina</button>
+        <button className={tabCls("receitas")} onClick={() => setAba("receitas")}>Calculadora de Receitas</button>
+      </nav>
+
+      {aba === "inicio" ? <Inicio ir={irPara} /> : aba === "fichas" ? (
+        <div>
+          <input
+            type="search" value={busca} onChange={(e) => setBusca(e.target.value)}
+            placeholder="Buscar por nome, papel no corpo ou nome no rótulo (ex.: maltodextrina)"
+            className="w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-indigo-500 dark:border-slate-700 dark:bg-slate-900"
+          />
+          <div className="my-3 flex gap-2 overflow-x-auto pb-1">
+            {CATEGORIAS.map((c) => (
+              <button key={c} onClick={() => setCat(c)} className={"whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-semibold " + (cat === c ? "border-indigo-600 bg-indigo-600 text-white" : "border-slate-300 bg-white dark:border-slate-700 dark:bg-slate-900")}>{c}</button>
+            ))}
+          </div>
+          <div className="space-y-3">
+            {lista.map((f) => <Ficha key={f.id} item={f} aberta={aberta === f.id} onToggle={() => setAberta(aberta === f.id ? null : f.id)} />)}
+            {lista.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Nenhuma ficha encontrada.</p>}
+          </div>
+        </div>
+      ) : aba === "rotulos" ? <Rotulos /> : aba === "bebidas" ? <Bebidas /> : aba === "exames" ? <Exames /> : aba === "receitas" ? <Receitas /> : <Grupos filtro={grupoFiltro} setFiltro={setGrupoFiltro} />}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+</body>
+</html>
